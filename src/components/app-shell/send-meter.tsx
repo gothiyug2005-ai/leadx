@@ -28,7 +28,7 @@ export async function SendMeter() {
       <p className="text-sidebar-foreground/80">
         {allowance.remaining > 0
           ? `${allowance.remaining} left before your daily limit.`
-          : "Daily limit reached. Sending resumes tomorrow."}
+          : "Daily limit reached. Sending continues tomorrow."}
       </p>
     </div>
   );

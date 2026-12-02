@@ -1,54 +1,55 @@
 import "server-only";
 
-import { runPrompt } from "@/lib/ai/run";
-import { followUpPrompt } from "@/lib/ai/prompts";
 import { createServiceClient } from "@/lib/supabase/server";
-import { contextSourceText } from "@/lib/writer/context";
-import { loadWriterContext } from "@/lib/writer/load";
+import { renderTemplate, type TemplateContact } from "@/lib/templates/render";
 import { checkMessage } from "@/lib/writer/quality";
 import type { Json } from "@/types/database";
 
-import { inferTimeZone, scheduleSendTime } from "./timing";
+import { scheduleSendTime } from "./timing";
 
 export const FOLLOW_UP_DAYS = [3, 7] as const;
 
 /**
- * After a first email is sent: open a sequence for this person and, if the
- * user chose it, write and schedule two follow-ups. The user approved them by
- * ticking "follow up automatically" when they sent the first email, and can
- * edit or cancel them until they go out. Any reply stops them.
+ * After a first email is sent: open a sequence for this contact and, if the
+ * campaign has follow-ups switched on, schedule the two follow-ups from the
+ * campaign's follow-up templates. The user approved them by switching
+ * follow-ups on before sending; they can still edit or cancel each one.
+ * Any reply stops them.
  */
 export async function startSequence(
   userId: string,
   messageId: string,
-  options: { followUps: boolean },
 ): Promise<{ sequenceId: string; scheduled: number }> {
   const service = createServiceClient();
   const { data: message } = await service
     .from("messages")
-    .select("id, person_id, target_id, subject, sent_at, gmail_thread_id, type")
+    .select(
+      "id, contact_id, campaign_id, subject, sent_at, gmail_thread_id, is_sample, campaign:campaigns(follow_ups_enabled, follow_up_1_template, follow_up_2_template), contact:contacts(email, first_name, last_name, company, role, note, custom_fields)",
+    )
     .eq("id", messageId)
     .eq("user_id", userId)
     .single();
-  if (!message) throw new Error("Message not found");
+  if (!message?.campaign || !message.contact)
+    throw new Error("Message not found");
 
-  // One live sequence per person: a fresh first email replaces an older one.
+  // One live sequence per contact: a fresh first email replaces an older one.
   const { data: previous } = await service
     .from("sequences")
     .select("id")
-    .eq("person_id", message.person_id)
+    .eq("contact_id", message.contact_id)
     .eq("status", "active");
   for (const sequence of previous ?? [])
     await stopSequence(sequence.id, "manual");
 
+  const followUps = message.campaign.follow_ups_enabled;
   const startedAt = message.sent_at ?? new Date().toISOString();
   const { data: sequence, error } = await service
     .from("sequences")
     .insert({
       user_id: userId,
-      person_id: message.person_id,
-      target_id: message.target_id,
-      status: options.followUps ? "active" : "completed",
+      contact_id: message.contact_id,
+      campaign_id: message.campaign_id,
+      status: followUps ? "active" : "completed",
       gmail_thread_id: message.gmail_thread_id,
       started_at: startedAt,
       follow_up_days: [...FOLLOW_UP_DAYS],
@@ -69,76 +70,57 @@ export async function startSequence(
       .eq("user_id", userId)
       .eq("gmail_thread_id", message.gmail_thread_id);
   }
-  if (!options.followUps) return { sequenceId: sequence.id, scheduled: 0 };
+  if (!followUps) return { sequenceId: sequence.id, scheduled: 0 };
 
-  const [{ data: person }, { data: profile }] = await Promise.all([
-    service
-      .from("people")
-      .select("location, timezone")
-      .eq("id", message.person_id)
-      .single(),
-    service.from("profiles").select("timezone").eq("id", userId).single(),
-  ]);
-  const timeZone =
-    person?.timezone ??
-    inferTimeZone(person?.location, profile?.timezone ?? "UTC");
-  if (!person?.timezone)
-    await service
-      .from("people")
-      .update({ timezone: timeZone })
-      .eq("id", message.person_id);
-
-  const { context } = await loadWriterContext(
-    userId,
-    message.person_id,
-    "follow_up",
-  );
-  const withPrevious = {
-    ...context,
-    previous: { subject: message.subject, body: "" },
-  };
-  const source = contextSourceText(withPrevious);
+  const { data: profile } = await service
+    .from("profiles")
+    .select("timezone")
+    .eq("id", userId)
+    .single();
+  const timeZone = profile?.timezone ?? "UTC";
+  const contact = message.contact as TemplateContact;
+  const subject = message.subject
+    ? `Re: ${message.subject.replace(/^re:\s*/i, "")}`
+    : null;
+  const templates = [
+    message.campaign.follow_up_1_template,
+    message.campaign.follow_up_2_template,
+  ];
   const approvedAt = new Date().toISOString();
 
   let scheduled = 0;
   for (const [index, days] of FOLLOW_UP_DAYS.entries()) {
-    const step = (index + 1) as 1 | 2;
-    const result = await runPrompt(
-      followUpPrompt,
-      { context: withPrevious, step },
-      { userId },
-    );
-    const subject = message.subject
-      ? `Re: ${message.subject.replace(/^re:\s*/i, "")}`
-      : result.output.subject;
-    const body = result.output.body.trim();
-    await service.from("messages").insert({
-      user_id: userId,
-      person_id: message.person_id,
-      target_id: message.target_id,
-      sequence_id: sequence.id,
-      channel: "email",
+    const template = templates[index]?.trim();
+    if (!template) continue;
+    const { text, missing } = renderTemplate(template, contact);
+    const body = text.trim();
+    const quality = checkMessage({
       type: "follow_up",
-      sequence_step: step,
       subject,
       body,
-      status: "scheduled",
-      approved_at: approvedAt,
+      sourceText: body,
+      missing,
+    });
+    await service.from("messages").insert({
+      user_id: userId,
+      contact_id: message.contact_id,
+      campaign_id: message.campaign_id,
+      sequence_id: sequence.id,
+      type: "follow_up",
+      sequence_step: index + 1,
+      subject,
+      body,
+      // A follow-up with a blank it could not fill waits as a draft for the user.
+      status: missing.length ? "draft" : "scheduled",
+      approved_at: missing.length ? null : approvedAt,
       scheduled_at: scheduleSendTime({
         from: new Date(startedAt),
         days,
         timeZone,
       }).toISOString(),
-      quality: checkMessage({
-        type: "follow_up",
-        subject,
-        body,
-        sourceText: source,
-      }) as unknown as NonNullable<Json>,
-      model: result.model,
-      prompt_id: result.promptId,
-      prompt_version: result.promptVersion,
-      is_sample: result.isSample,
+      quality: quality as unknown as NonNullable<Json>,
+      missing_fields: missing,
+      is_sample: message.is_sample,
     });
     scheduled += 1;
   }

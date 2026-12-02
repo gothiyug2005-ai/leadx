@@ -281,7 +281,7 @@ describe("send refusals", () => {
       /limit of 20/,
     );
     expect(refusalMessage("suppressed")).toMatch(/do-not-email/);
-    expect(refusalMessage("unverified_email")).toMatch(/Use anyway/);
+    expect(refusalMessage("do_not_contact")).toMatch(/bounced/);
     expect(refusalMessage("something_new")).toMatch(/could not send/);
   });
 });

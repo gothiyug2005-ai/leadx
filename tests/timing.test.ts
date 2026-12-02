@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { localDay } from "@/lib/dates";
-import {
-  inferTimeZone,
-  scheduleSendTime,
-  spacingMinutes,
-} from "@/lib/sequences/timing";
+import { planSends } from "@/lib/sending/plan";
+import { scheduleSendTime, spacingMinutes } from "@/lib/sequences/timing";
 
 function localParts(date: Date, timeZone: string) {
   const parts = Object.fromEntries(
@@ -24,17 +21,6 @@ function localParts(date: Date, timeZone: string) {
     minutes: Number(parts.hour) * 60 + Number(parts.minute),
   };
 }
-
-describe("recipient timezone", () => {
-  it("guesses from the location and falls back to the user's", () => {
-    expect(inferTimeZone("Bengaluru (hybrid)", "UTC")).toBe("Asia/Kolkata");
-    expect(inferTimeZone("San Francisco Bay Area", "UTC")).toBe(
-      "America/Los_Angeles",
-    );
-    expect(inferTimeZone("Remote", "Europe/London")).toBe("Europe/London");
-    expect(inferTimeZone(null, "Mars/Base")).toBe("UTC");
-  });
-});
 
 describe("send scheduling", () => {
   // Wednesday 4 March 2026, 15:00 UTC.
@@ -92,5 +78,54 @@ describe("send scheduling", () => {
   it("spaces sends a few minutes apart", () => {
     expect(spacingMinutes(() => 0)).toBe(3);
     expect(spacingMinutes(() => 0.999)).toBe(9);
+  });
+});
+
+describe("planSends", () => {
+  // Wednesday 4 March 2026, 05:00 UTC (10:30 in India).
+  const now = new Date("2026-03-04T05:00:00Z");
+  const ids = Array.from({ length: 30 }, (_, index) => `m${index}`);
+
+  it("sends today's allowance now, spaced out, and the rest on later weekdays", () => {
+    const plan = planSends({
+      ids,
+      remainingToday: 20,
+      dailyCap: 20,
+      now,
+      timeZone: "Asia/Kolkata",
+      random: () => 0,
+    });
+    expect(plan).toHaveLength(30);
+    expect(plan[0]).toEqual({ id: "m0", at: now });
+    const today = plan.slice(0, 20);
+    const later = plan.slice(20);
+    for (const item of today)
+      expect(localDay(item.at, "Asia/Kolkata").isoDate).toBe("2026-03-04");
+    for (const [index, item] of today.entries())
+      if (index > 0)
+        expect(item.at.getTime()).toBeGreaterThan(
+          today[index - 1]!.at.getTime(),
+        );
+    for (const item of later)
+      expect(localDay(item.at, "Asia/Kolkata").isoDate).toBe("2026-03-05");
+  });
+
+  it("schedules everything for later days when today's limit is used up", () => {
+    const plan = planSends({
+      ids: ids.slice(0, 5),
+      remainingToday: 0,
+      dailyCap: 2,
+      now,
+      timeZone: "Asia/Kolkata",
+      random: () => 0,
+    });
+    const days = plan.map((item) => localDay(item.at, "Asia/Kolkata").isoDate);
+    expect(days).toEqual([
+      "2026-03-05",
+      "2026-03-05",
+      "2026-03-06",
+      "2026-03-06",
+      "2026-03-09",
+    ]);
   });
 });

@@ -6,7 +6,7 @@ import { useEffect, useRef, useTransition } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { disconnectGmail } from "@/lib/actions/sending";
+import { disconnectGmail } from "@/lib/actions/gmail";
 
 const RESULTS: Record<string, { ok: boolean; text: string }> = {
   connected: {

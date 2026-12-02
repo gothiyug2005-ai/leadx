@@ -9,7 +9,7 @@ export async function recordOutbound(
   service: Service,
   input: {
     userId: string;
-    personId: string;
+    contactId: string;
     messageId: string;
     sequenceId: string | null;
     gmailThreadId: string | null;
@@ -47,7 +47,7 @@ export async function recordOutbound(
       .from("threads")
       .insert({
         user_id: input.userId,
-        person_id: input.personId,
+        contact_id: input.contactId,
         sequence_id: input.sequenceId,
         gmail_thread_id: input.gmailThreadId,
         subject: input.subject,

@@ -12,6 +12,7 @@ export interface QualityIssue {
     | "too_many_asks"
     | "missing_opt_out"
     | "placeholder"
+    | "missing_value"
     | "unverified_claim"
     | "empty";
   severity: IssueSeverity;
@@ -78,7 +79,7 @@ const OPT_OUT_PATTERNS = [
 ];
 
 const PLACEHOLDER =
-  /\[[^\]\n]{1,40}\]|\{\{[^}]*\}\}|<(name|company|role)>|\bXX+\b|\bTODO\b/i;
+  /\[[^\]\n]{1,40}\]|\{\{[^}]*\}\}|\{[\w |-]{1,40}\}|<(name|company|role)>|\bXX+\b|\bTODO\b/i;
 
 /** Numbers and percentages are the claims most often invented; each must appear in the user's own material. */
 function claimTokens(text: string): string[] {
@@ -98,8 +99,10 @@ export function checkMessage(input: {
   type: MessageType;
   subject: string | null;
   body: string;
-  /** The user's own material (resume, story, positioning, research): claims must come from here. */
+  /** The user's profile and the contact's own details: claims must come from here. */
   sourceText: string;
+  /** Template placeholders that had no value for this contact. */
+  missing?: string[];
 }): QualityReport {
   const rules = RULES[input.type];
   const body = input.body.trim();
@@ -119,18 +122,19 @@ export function checkMessage(input: {
     };
   }
 
-  if (rules.maxWords && words > rules.maxWords) {
+  if (words > rules.maxWords) {
     issues.push({
       code: "too_long",
-      severity: "error",
-      message: `${words} words; keep it under ${rules.maxWords}.`,
+      severity: "warning",
+      message: `${words} words; under ${rules.maxWords} gets more replies.`,
     });
   }
-  if (rules.maxChars && chars > rules.maxChars) {
+
+  for (const field of input.missing ?? []) {
     issues.push({
-      code: "too_long",
+      code: "missing_value",
       severity: "error",
-      message: `${chars} characters; LinkedIn allows ${rules.maxChars}.`,
+      message: `No value for {${field}} for this person. Fill it in or add a fallback like {${field}|there}.`,
     });
   }
 
@@ -162,7 +166,9 @@ export function checkMessage(input: {
   }
 
   const asks = ASK_PATTERNS.some((pattern) => pattern.test(body));
-  if (!asks) {
+  if (!rules.needsAsk) {
+    // Follow-ups and replies may simply repeat or answer; no ask required.
+  } else if (!asks) {
     issues.push({
       code: "no_ask",
       severity: "warning",

@@ -8,13 +8,14 @@ check it worked.
 ## Before you start
 
 You need accounts at GitHub (you have this), Vercel, Supabase and Google Cloud.
-Anthropic, Apollo, Hunter, Tavily and Inngest are optional at first: without
-them LeadX runs with clearly labelled sample data.
+Inngest (background sending) is free and set up in step 4. Anthropic (AI) is
+optional: without it LeadX works in template mode.
 
 ## 1. Create the database
 
-Follow **SETUP.md §1**: create a Supabase project and run the three files in
-`supabase/migrations/` in order. Leave the URL settings (step 5) for now; you
+Follow **SETUP.md §1**: create a Supabase project and run the files in
+`supabase/migrations/` in order (or just the newest one if your database
+already has the older ones). Leave the URL settings (step 5) for now; you
 need the Vercel address first.
 
 ## 2. Import the project into Vercel
@@ -24,14 +25,14 @@ need the Vercel address first.
 3. Vercel detects Next.js and pnpm on its own. Do not change the build settings.
 4. Before clicking **Deploy**, open **Environment Variables** and add at least:
 
-| Variable                               | Value                                           |
-| -------------------------------------- | ----------------------------------------------- |
-| `NEXT_PUBLIC_APP_URL`                  | `https://<your-project>.vercel.app`             |
-| `NEXT_PUBLIC_SUPABASE_URL`             | from Supabase                                   |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | from Supabase                                   |
-| `SUPABASE_SECRET_KEY`                  | from Supabase (secret)                          |
-| `TOKEN_ENCRYPTION_KEY`                 | output of `openssl rand -base64 32`             |
-| `USE_MOCK_PROVIDERS`                   | `false` once real keys are in, otherwise `true` |
+| Variable                               | Value                                            |
+| -------------------------------------- | ------------------------------------------------ |
+| `NEXT_PUBLIC_APP_URL`                  | `https://<your-project>.vercel.app`              |
+| `NEXT_PUBLIC_SUPABASE_URL`             | from Supabase                                    |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | from Supabase                                    |
+| `SUPABASE_SECRET_KEY`                  | from Supabase (secret)                           |
+| `TOKEN_ENCRYPTION_KEY`                 | output of `openssl rand -base64 32`              |
+| `USE_MOCK_PROVIDERS`                   | `false` once Gmail keys are in, otherwise `true` |
 
 Leave `ENABLE_DEV_LOGIN` unset in production. It is ignored there anyway.
 
@@ -47,36 +48,39 @@ Leave `ENABLE_DEV_LOGIN` unset in production. It is ignored there anyway.
 3. Open your address, click **Get started**, and sign in with Google. You
    should land on the Today page.
 
-## 4. Turn on the real services
+## 4. Turn on sending
 
 Add each key in Vercel (**Settings → Environment Variables**) and redeploy
-(**Deployments → … → Redeploy**). Order of value:
+(**Deployments → … → Redeploy**):
 
-1. `ANTHROPIC_API_KEY` (SETUP.md §3): real resume parsing and writing.
-   `AI_DAILY_CALL_LIMIT` (default 300) caps calls per user per day.
-2. `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` plus the Gmail redirect URI
-   `https://<your-address>/api/gmail/callback` (SETUP.md §7): real sending.
-3. Background jobs (SETUP.md §8): needed for follow-ups and reply detection.
-   Use the **Inngest** integration from the Vercel marketplace. Vercel's own
-   cron on the free plan only runs once a day, which is too slow.
-4. `APOLLO_API_KEY`, `HUNTER_API_KEY`, `TAVILY_API_KEY` or `EXA_API_KEY`
-   (SETUP.md §4–6): real people, emails and research.
+1. **Gmail** (SETUP.md §4): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and the
+   Gmail redirect URI `https://<your-address>/api/gmail/callback`. Then each
+   user connects in **Settings → Gmail**.
+2. **Background jobs** (SETUP.md §5): install the **Inngest** integration from
+   the Vercel marketplace. It sends the rest of each batch a few minutes apart,
+   sends follow-ups, and checks for replies. Vercel's own cron on the free plan
+   only runs once a day, which is too slow.
+3. **AI, optional** (SETUP.md §3): `ANTHROPIC_API_KEY`. Uses Claude Haiku 5.5
+   by default, which costs a few paise per email.
 
 Settings → Connected services shows which ones LeadX can see.
 
 ## 5. Check it works
 
-Do this once after each change above, with a test target:
+Do this once after each change above:
 
-- [ ] Sign in with Google and finish onboarding with a real resume PDF.
-- [ ] Add a target from a real job posting link. People appear.
-- [ ] Open a person, find their email, and refresh the research brief.
-- [ ] Write a message, review it, and send it **to your own second email
-      address** (add yourself as a person) to see a real Gmail send.
-- [ ] Reply to that email from the second address. Within 10 minutes it shows
-      in the Inbox with a suggested response, and follow-ups stop.
-- [ ] Settings → Sending limit shows the right count; Insights shows the send.
-- [ ] Export people to CSV from the Pipeline page.
+- [ ] Sign in with Google and answer the three setup questions.
+- [ ] Create a campaign and upload a small CSV with **your own second email
+      address** in it (and one row with a broken address, to see it skipped).
+- [ ] Write the email, press **Save and write emails**, and review the draft.
+- [ ] Approve it and press **Send**. It arrives in your second inbox from your
+      Gmail.
+- [ ] Reply from the second address. Within 10 minutes it shows under
+      **Replies** with a suggested answer, and the follow-ups are cancelled.
+- [ ] Reply "please remove me" to a second test email: the address appears on
+      the never-email list in Settings.
+- [ ] **Results** shows the send and the reply; **Download as spreadsheet**
+      works.
 
 ## Good to know
 
@@ -88,9 +92,10 @@ Do this once after each change above, with a test target:
   test users (up to 100) can connect Gmail, and they see an "unverified app"
   warning. Public launch needs Google verification and a yearly security
   assessment.
-- **Costs.** Vercel, Supabase and Inngest have free tiers that fit early use.
-  AI and data providers are pay-as-you-go; every call is logged per user in
-  the `api_usage` table.
+- **Costs.** Vercel, Supabase and Inngest have free tiers that fit early use
+  (Vercel Pro, $20/month, is needed once you charge users). AI is
+  pay-as-you-go and optional; every call is logged per user in the
+  `api_usage` table.
 - **Security.** Keys live only in Vercel's settings. Gmail tokens are
   encrypted in the database, every table is locked to its owner, and the
   daily send limit is enforced by the database itself.

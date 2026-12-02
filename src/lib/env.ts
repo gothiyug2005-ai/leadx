@@ -3,11 +3,10 @@ import { z } from "zod";
 /**
  * Server-side environment variables, validated once on first use.
  *
- * Mock rule: each external provider (AI, people, email, research, mail) uses
- * its real adapter when its key is present. When a key is missing the provider
- * falls back to a mock, unless USE_MOCK_PROVIDERS=false, in which case a
- * missing key is a configuration error. This keeps development unblocked and
- * lets real providers be switched on one at a time.
+ * Gmail uses its real adapter when Google keys are present and otherwise
+ * falls back to simulated sending, unless USE_MOCK_PROVIDERS=false, in which
+ * case missing Google keys are a configuration error. AI is always optional:
+ * without ANTHROPIC_API_KEY LeadX works in template mode.
  */
 function booleanFlag(defaultValue: "true" | "false") {
   return z
@@ -38,18 +37,10 @@ const envSchema = z
 
     // AI
     ANTHROPIC_API_KEY: optionalKey,
-    ANTHROPIC_MODEL: z.string().default("claude-opus-5-5"),
+    // The cheapest current model keeps per-email cost tiny; switch by setting this.
+    ANTHROPIC_MODEL: z.string().default("claude-haiku-5-5"),
     // Cost guard: real AI calls allowed per user in any 24 hours.
     AI_DAILY_CALL_LIMIT: z.coerce.number().int().min(1).default(300),
-
-    // People and email data
-    APOLLO_API_KEY: optionalKey,
-    HUNTER_API_KEY: optionalKey,
-
-    // Web research
-    RESEARCH_PROVIDER: z.enum(["tavily", "exa"]).default("tavily"),
-    TAVILY_API_KEY: optionalKey,
-    EXA_API_KEY: optionalKey,
 
     // Gmail OAuth
     GOOGLE_CLIENT_ID: optionalKey,
@@ -70,10 +61,6 @@ const envSchema = z
     if (env.USE_MOCK_PROVIDERS) return;
 
     const required = [
-      "ANTHROPIC_API_KEY",
-      "APOLLO_API_KEY",
-      "HUNTER_API_KEY",
-      env.RESEARCH_PROVIDER === "exa" ? "EXA_API_KEY" : "TAVILY_API_KEY",
       "GOOGLE_CLIENT_ID",
       "GOOGLE_CLIENT_SECRET",
       "TOKEN_ENCRYPTION_KEY",

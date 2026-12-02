@@ -1,13 +1,16 @@
 # LeadX setup guide
 
-LeadX runs with sample data until each service is connected, so you can set
-these up one at a time. Only **Supabase** is needed before anyone can sign in.
+LeadX is a cold email tool: upload a list, write once, send from your Gmail,
+follow up until someone replies. Only **Supabase** (database) and **Google
+sign-in** are needed before anyone can use it. **Gmail** is needed to send real
+email; until then, sample people can be emailed as a simulation. **AI is
+optional**: without it LeadX works in template mode.
 
 Never paste keys into chat, email or a code file. They go into your hosting
 provider's environment variables (on Vercel: Project → Settings → Environment
 Variables), and into `.env.local` on your own computer if you run it locally.
 
-## 1. Supabase (required): database, sign-in, resume storage
+## 1. Supabase (required): database and sign-in
 
 1. Go to https://supabase.com, sign up, and click **New project**.
 2. Pick a name (for example `leadx`), set a database password and save it
@@ -18,7 +21,10 @@ Variables), and into `.env.local` on your own computer if you run it locally.
    - **Secret key** → `SUPABASE_SECRET_KEY` (keep this one private)
 4. Create the database tables. Either:
    - **Easiest:** open **SQL Editor**, then paste and run each file from
-     `supabase/migrations/` in order (oldest first); or
+     `supabase/migrations/` in order (oldest first). If you set LeadX up
+     before December 2026, run only the newest file,
+     `20261202000001_cold_email.sql`; it switches the database to campaigns
+     and contacts. Or:
    - **Command line:** `pnpm exec supabase link` then `pnpm exec supabase db push`.
 5. Open **Authentication → URL Configuration**:
    - **Site URL:** your app address, e.g. `https://leadx.vercel.app`
@@ -40,59 +46,32 @@ Variables), and into `.env.local` on your own computer if you run it locally.
 
 The same Google client is reused for Gmail sending in a later step.
 
-## 3. Anthropic (AI)
+## 3. Anthropic (AI, optional)
 
-Without a key, every AI feature returns clearly labelled sample output.
+Without a key, LeadX works in template mode: you write one email with blanks
+like `{first_name}` and it fills them in for each person. With a key, it can
+also write a short personal version for each person and sort replies.
 
 1. Go to https://console.anthropic.com, sign up, and add a payment method
    under **Billing** (the API is pay-as-you-go).
 2. Open **API Keys → Create Key**, name it `leadx`, and copy it.
 3. Add it as `ANTHROPIC_API_KEY`. `ANTHROPIC_MODEL` defaults to
-   `claude-opus-5-5`; leave it unless you want a different model.
+   `claude-haiku-5-5`, the cheapest model (roughly a few paise per email; a
+   $5 credit covers thousands). Set `claude-sonnet-5-5` or `claude-opus-5-5`
+   for richer writing at a higher cost.
 4. Optional but sensible: set a monthly spend limit under **Limits**.
+   `AI_DAILY_CALL_LIMIT` (default 300) also caps AI calls per user per day.
+
+A Claude.ai or Claude Code subscription cannot power the app: those are for
+personal use in Claude's own apps. The app needs an API key.
 
 Every AI call is recorded per user in the `api_usage` table, so you can see
 what each person costs.
 
-## 4. Apollo (finding people)
+## 4. Gmail (sending from your address)
 
-Without a key, LeadX shows clearly labelled sample people.
-
-1. Sign up at https://www.apollo.io and open **Settings → Integrations → API**.
-2. Create an API key and switch on **Set as master key**: Apollo's People
-   Search only accepts master keys.
-3. Add it as `APOLLO_API_KEY`.
-
-People Search itself uses no Apollo credits. It returns names with part of the
-surname hidden and no email; LeadX fills those in during enrichment (next
-step). Results are cached for 7 days to stay well within Apollo's hourly limit.
-
-## 5. Hunter (finding and verifying emails)
-
-Without a key, LeadX shows sample addresses.
-
-1. Sign up at https://hunter.io and open **API** in your account menu.
-2. Copy the API key and add it as `HUNTER_API_KEY`.
-
-LeadX tries Hunter first, then Apollo (which uses Apollo credits and can also
-reveal surnames that Apollo search hides). Every address is verified with
-Hunter: "valid" can be emailed, "risky" (catch-all domains, personal webmail)
-needs you to click **Use anyway**, and "invalid" is never emailed. Results are
-cached for 30 days.
-
-## 6. Tavily (company research)
-
-1. Sign up at https://tavily.com and copy your API key.
-2. Add it as `TAVILY_API_KEY` (leave `RESEARCH_PROVIDER=tavily`).
-
-To use Exa instead, set `RESEARCH_PROVIDER=exa` and `EXA_API_KEY`. Company
-research is shared by everyone you contact at that company and refreshed every
-14 days.
-
-## 7. Gmail (sending from your address)
-
-Without this, sends to sample people are simulated and real people cannot be
-emailed. Use the same Google Cloud project as sign-in (section 2).
+Without this, only sample people can be emailed, and those sends are
+simulated. Use the same Google Cloud project as sign-in (section 2).
 
 1. **Enable the API:** APIs & Services → Library → search "Gmail API" → Enable.
 2. **Consent screen:** APIs & Services → OAuth consent screen → Data access →
@@ -119,16 +98,19 @@ Making the app public requires Google's OAuth verification and an annual
 third-party security assessment (CASA). Plan for this before opening sign-ups
 beyond your 100 test users.
 
-How sending works: nothing is sent until you press Send in the review window;
-the database checks your daily limit, your do-not-email list and the address
-first; and every send is logged in `send_events`.
+How sending works: nothing is sent until you approve the emails and press
+Send; the database checks your daily limit, your never-email list and bounced
+addresses first; and every send is logged in `send_events`. Today's allowance
+goes out a few minutes apart; the rest is scheduled for the next weekday
+mornings.
 
-## 8. Background jobs (follow-ups and reply checks)
+## 5. Background jobs (sending and reply checks)
 
-Two jobs keep sequences moving: one sends follow-ups that are due (every 5
-minutes), one checks Gmail for replies (every 10 minutes). Without either set
-up, nothing is sent automatically: follow-ups stay scheduled and replies are
-only picked up when you press **Check for replies** in the Inbox.
+Two jobs keep campaigns moving: one sends emails that are due (every 5
+minutes: the rest of a batch, and follow-ups), one checks Gmail for replies
+(every 10 minutes). Without either set up, only the first email of a batch
+goes out when you press Send; the rest stays scheduled, and replies are only
+picked up when you press **Check for replies** on the Replies page.
 
 **Option A: Inngest (recommended)**
 
@@ -148,24 +130,19 @@ For local development, run `npx inngest-cli@latest dev` next to `pnpm dev`.
    the free plan runs at most once a day, which is too slow for follow-ups; use
    Inngest or an external cron service there.)
 
-## 9. Optional services
+## 6. Summary of services
 
-Each one replaces sample data with the real thing. Details are added to this
-guide as each feature is built.
-
-| Service   | What it does                 | Variable(s)                                                        |
-| --------- | ---------------------------- | ------------------------------------------------------------------ |
-| Anthropic | AI parsing, ranking, writing | `ANTHROPIC_API_KEY`                                                |
-| Apollo    | Finds people at a company    | `APOLLO_API_KEY`                                                   |
-| Hunter    | Finds and verifies emails    | `HUNTER_API_KEY`                                                   |
-| Tavily    | Company news for research    | `TAVILY_API_KEY`                                                   |
-| Gmail     | Send from your address       | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY` |
-| Inngest   | Scheduled follow-ups         | `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`                         |
+| Service   | What it does                             | Variable(s)                                                                               |
+| --------- | ---------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Supabase  | Database and sign-in (required)          | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` |
+| Gmail     | Send from your address, detect replies   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY`                        |
+| Inngest   | Sends scheduled emails, checks replies   | `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY` (or `CRON_SECRET`)                             |
+| Anthropic | Optional: personal emails, reply sorting | `ANTHROPIC_API_KEY`                                                                       |
 
 ## Checking your setup
 
-Open `/setup` on your app. It lists every service as **Connected** or
-**Sample data**, without ever showing the values.
+Open `/setup` on your app, or **Settings → Connected services**. They show
+each service as connected or not, without ever showing the values.
 
 ## Local development (developers only)
 

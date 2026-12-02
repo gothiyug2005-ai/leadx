@@ -1,47 +1,5 @@
 import { localDay, safeTimeZone, zonedTimeToUtc } from "@/lib/dates";
 
-/** Best guess at a recipient's timezone from a free-text location. */
-const LOCATION_ZONES: [RegExp, string][] = [
-  [
-    /\b(india|bengaluru|bangalore|mumbai|delhi|gurgaon|gurugram|noida|hyderabad|pune|chennai|kolkata)\b/i,
-    "Asia/Kolkata",
-  ],
-  [/\b(singapore)\b/i, "Asia/Singapore"],
-  [/\b(dubai|uae|abu dhabi)\b/i, "Asia/Dubai"],
-  [
-    /\b(london|uk|united kingdom|england|manchester|edinburgh)\b/i,
-    "Europe/London",
-  ],
-  [/\b(dublin|ireland)\b/i, "Europe/Dublin"],
-  [
-    /\b(berlin|munich|germany|paris|france|amsterdam|netherlands|madrid|spain|stockholm|sweden|zurich|switzerland|warsaw|poland)\b/i,
-    "Europe/Berlin",
-  ],
-  [
-    /\b(new york|nyc|boston|washington|atlanta|miami|toronto|ontario|philadelphia)\b/i,
-    "America/New_York",
-  ],
-  [/\b(chicago|austin|dallas|houston|texas|minneapolis)\b/i, "America/Chicago"],
-  [/\b(denver|colorado|salt lake)\b/i, "America/Denver"],
-  [
-    /\b(san francisco|bay area|seattle|los angeles|california|portland|vancouver|palo alto|mountain view|san jose)\b/i,
-    "America/Los_Angeles",
-  ],
-  [/\b(sydney|melbourne|australia)\b/i, "Australia/Sydney"],
-  [/\b(tokyo|japan)\b/i, "Asia/Tokyo"],
-];
-
-export function inferTimeZone(
-  location: string | null | undefined,
-  fallback: string,
-): string {
-  if (location) {
-    for (const [pattern, zone] of LOCATION_ZONES)
-      if (pattern.test(location)) return zone;
-  }
-  return safeTimeZone(fallback);
-}
-
 /** Morning window in the recipient's own time, when work email is most likely read. */
 const WINDOW_START_MINUTES = 9 * 60;
 const WINDOW_LENGTH_MINUTES = 150; // 09:00 to 11:30

@@ -16,7 +16,9 @@ describe.skipIf(!hasDatabase)("send gate (claim_send_slot)", () => {
   it("lets an approved, queued email through and reserves a slot", async () => {
     await withRollback(async (tx) => {
       const fixture = await createFixture(tx);
-      const messageId = await createQueuedMessage(tx, fixture);
+      const messageId = await createQueuedMessage(tx, fixture, {
+        type: "initial",
+      });
 
       const result = await claim(tx, fixture.userId, messageId);
 
@@ -220,11 +222,11 @@ describe.skipIf(!hasDatabase)("send gate (claim_send_slot)", () => {
     });
   });
 
-  it("refuses a person marked do-not-contact", async () => {
+  it("refuses a contact marked never-email", async () => {
     await withRollback(async (tx) => {
       const fixture = await createFixture(tx);
       const messageId = await createQueuedMessage(tx, fixture);
-      await tx`update public.people set do_not_contact = true where id = ${fixture.personId}`;
+      await tx`update public.contacts set do_not_contact = true where id = ${fixture.contactId}`;
 
       expect(await claim(tx, fixture.userId, messageId)).toMatchObject({
         allowed: false,
@@ -233,7 +235,7 @@ describe.skipIf(!hasDatabase)("send gate (claim_send_slot)", () => {
     });
   });
 
-  it("never sends real email to sample people, but lets the mock provider simulate it", async () => {
+  it("never sends real email to sample contacts, but lets the mock provider simulate it", async () => {
     await withRollback(async (tx) => {
       const fixture = await createFixture(tx, { isSample: true });
       const messageId = await createQueuedMessage(tx, fixture);
@@ -251,35 +253,15 @@ describe.skipIf(!hasDatabase)("send gate (claim_send_slot)", () => {
     });
   });
 
-  it("refuses invalid addresses and people with no address", async () => {
+  it("refuses outreach to contacts who bounced or unsubscribed", async () => {
     await withRollback(async (tx) => {
-      const invalid = await createFixture(tx, { emailStatus: "invalid" });
-      const invalidMessage = await createQueuedMessage(tx, invalid);
-      expect((await claim(tx, invalid.userId, invalidMessage)).reason).toBe(
-        "invalid_email",
-      );
-
-      const missing = await createFixture(tx);
-      await tx`update public.people set email = null where id = ${missing.personId}`;
-      const missingMessage = await createQueuedMessage(tx, missing);
-      expect((await claim(tx, missing.userId, missingMessage)).reason).toBe(
-        "missing_email",
-      );
-    });
-  });
-
-  it("needs explicit confirmation before sending to a risky address", async () => {
-    await withRollback(async (tx) => {
-      const fixture = await createFixture(tx, { emailStatus: "risky" });
-      const messageId = await createQueuedMessage(tx, fixture);
-
-      expect(await claim(tx, fixture.userId, messageId)).toMatchObject({
-        allowed: false,
-        reason: "unverified_email",
-      });
-
-      await tx`update public.people set email_risk_accepted_at = now() where id = ${fixture.personId}`;
-      expect((await claim(tx, fixture.userId, messageId)).allowed).toBe(true);
+      for (const status of ["bounced", "unsubscribed"]) {
+        const fixture = await createFixture(tx, { status });
+        const messageId = await createQueuedMessage(tx, fixture);
+        expect((await claim(tx, fixture.userId, messageId)).reason).toBe(
+          "do_not_contact",
+        );
+      }
     });
   });
 
