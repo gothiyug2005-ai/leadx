@@ -30,14 +30,21 @@ export function SidebarNavList({
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "text-muted-foreground hover:bg-accent hover:text-accent-foreground flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
-              active && "bg-accent text-accent-foreground font-medium",
+              "text-sidebar-foreground flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors hover:bg-white/5 hover:text-white",
+              active && "bg-white/10 font-medium text-white",
             )}
           >
             <Icon className="size-4" aria-hidden />
             <span className="flex-1">{item.label}</span>
             {count ? (
-              <span className="bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 text-[10px] leading-none font-semibold">
+              <span
+                className={cn(
+                  "rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none font-semibold",
+                  item.href === "/today"
+                    ? "bg-ember text-ember-foreground"
+                    : "bg-signal text-signal-foreground",
+                )}
+              >
                 {count > 99 ? "99+" : count}
                 <span className="sr-only"> need attention</span>
               </span>

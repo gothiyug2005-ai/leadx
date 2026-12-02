@@ -4,49 +4,67 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(0.99 0.002 95);
-  --foreground: oklch(0.2 0.01 260);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.01 260);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0.01 260);
-  --primary: oklch(0.42 0.09 255);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.96 0.005 260);
-  --secondary-foreground: oklch(0.25 0.01 260);
-  --muted: oklch(0.96 0.005 260);
-  --muted-foreground: oklch(0.5 0.01 260);
-  --accent: oklch(0.95 0.015 255);
-  --accent-foreground: oklch(0.25 0.03 255);
-  --destructive: oklch(0.58 0.2 27);
-  --border: oklch(0.91 0.005 260);
-  --input: oklch(0.91 0.005 260);
-  --ring: oklch(0.6 0.08 255);
+  --radius: 0.875rem;
+  /* LeadX brand: ink on warm paper, signal green for action, ember for replies. */
+  --background: #f6f4ee;
+  --foreground: #0d0f0e;
+  --card: #ffffff;
+  --card-foreground: #0d0f0e;
+  --popover: #ffffff;
+  --popover-foreground: #0d0f0e;
+  --primary: #0d0f0e;
+  --primary-foreground: #f6f4ee;
+  --secondary: #eeebe2;
+  --secondary-foreground: #0d0f0e;
+  --muted: #eeebe2;
+  --muted-foreground: #5e5b53;
+  --accent: #d9f8e8;
+  --accent-foreground: #0d0f0e;
+  --destructive: oklch(0.55 0.2 27);
+  --border: #e2ded3;
+  --input: #e2ded3;
+  --ring: #12c77a;
+  --signal: #12c77a;
+  --signal-foreground: #0d0f0e;
+  --signal-ink: #087a4b;
+  --mint: #d9f8e8;
+  --mint-strong: #b6f0d2;
+  --ember: #ff6b3d;
+  --ember-foreground: #0d0f0e;
+  --ember-ink: #c2410c;
+  --ember-soft: #ffe6dc;
+  --sidebar: #0d0f0e;
+  --sidebar-foreground: #cfcbc0;
   /* Chart series, validated for colour-blind separation and 3:1 contrast. */
   --chart-1: #2a78d6;
   --chart-2: #eb6834;
 }
 
 .dark {
-  --background: oklch(0.17 0.01 260);
-  --foreground: oklch(0.96 0.003 260);
-  --card: oklch(0.21 0.01 260);
-  --card-foreground: oklch(0.96 0.003 260);
-  --popover: oklch(0.21 0.01 260);
-  --popover-foreground: oklch(0.96 0.003 260);
-  --primary: oklch(0.72 0.1 255);
-  --primary-foreground: oklch(0.17 0.01 260);
-  --secondary: oklch(0.27 0.01 260);
-  --secondary-foreground: oklch(0.96 0.003 260);
-  --muted: oklch(0.27 0.01 260);
-  --muted-foreground: oklch(0.7 0.01 260);
-  --accent: oklch(0.3 0.03 255);
-  --accent-foreground: oklch(0.96 0.003 260);
+  --background: #0d0f0e;
+  --foreground: #f6f4ee;
+  --card: #161917;
+  --card-foreground: #f6f4ee;
+  --popover: #161917;
+  --popover-foreground: #f6f4ee;
+  --primary: #f6f4ee;
+  --primary-foreground: #0d0f0e;
+  --secondary: #1e221f;
+  --secondary-foreground: #f6f4ee;
+  --muted: #1e221f;
+  --muted-foreground: #a8a49a;
+  --accent: #1e2a24;
+  --accent-foreground: #f6f4ee;
   --destructive: oklch(0.7 0.19 22);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 16%);
-  --ring: oklch(0.6 0.08 255);
+  --border: rgb(246 244 238 / 12%);
+  --input: rgb(246 244 238 / 16%);
+  --ring: #12c77a;
+  --signal-ink: #3fdb98;
+  --mint: #12301f;
+  --mint-strong: #1c4a31;
+  --ember-ink: #ff8a63;
+  --ember-soft: #3a1d12;
+  --sidebar: #080909;
   --chart-1: #3987e5;
   --chart-2: #d95926;
 }
@@ -70,10 +88,23 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-signal: var(--signal);
+  --color-signal-foreground: var(--signal-foreground);
+  --color-signal-ink: var(--signal-ink);
+  --color-mint: var(--mint);
+  --color-mint-strong: var(--mint-strong);
+  --color-ember: var(--ember);
+  --color-ember-foreground: var(--ember-foreground);
+  --color-ember-ink: var(--ember-ink);
+  --color-ember-soft: var(--ember-soft);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-instrument-sans);
+  --font-serif: var(--font-instrument-serif);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -86,5 +117,11 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.03em;
   }
 }

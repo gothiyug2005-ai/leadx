@@ -40,7 +40,7 @@ export async function UserMenu({ showName = false }: { showName?: boolean }) {
         className={cn(
           "focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]",
           showName
-            ? "hover:bg-accent flex w-full min-w-0 items-center gap-2 rounded-md p-2 text-left"
+            ? "flex w-full min-w-0 items-center gap-2 rounded-xl p-2 text-left text-white hover:bg-white/5"
             : "rounded-full",
         )}
       >
@@ -58,7 +58,7 @@ export async function UserMenu({ showName = false }: { showName?: boolean }) {
               {name ?? "Your account"}
             </span>
             {email ? (
-              <span className="text-muted-foreground truncate text-xs">
+              <span className="text-sidebar-foreground/80 truncate text-xs">
                 {email}
               </span>
             ) : null}

@@ -36,24 +36,55 @@ const ERROR_MESSAGES: Record<string, string> = {
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <main className="bg-muted/40 flex flex-1 items-center justify-center px-4 py-12">
-      <Card className="w-full max-w-sm">
-        <CardHeader className="gap-3">
-          <Brand />
-          <div className="flex flex-col gap-1.5">
-            <CardTitle className="text-xl">Welcome to LeadX</CardTitle>
-            <CardDescription>
-              Sign in to find the right people, write messages that sound like
-              you, and keep track of every conversation.
-            </CardDescription>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <Suspense fallback={<LoginFormSkeleton />}>
-            <LoginForm searchParams={searchParams} />
-          </Suspense>
-        </CardContent>
-      </Card>
+    <main className="flex flex-1 flex-col md:grid md:grid-cols-[1.1fr_1fr]">
+      <section className="bg-sidebar relative hidden overflow-hidden px-12 py-12 text-[#F6F4EE] md:flex md:flex-col md:justify-between">
+        <div
+          aria-hidden
+          className="absolute inset-0 bg-[radial-gradient(520px_280px_at_70%_30%,rgb(18_199_122/0.25),transparent_70%),radial-gradient(420px_240px_at_10%_95%,rgb(255_107_61/0.14),transparent_70%)]"
+        />
+        <div
+          aria-hidden
+          className="absolute inset-0 bg-[radial-gradient(rgb(246_244_238/0.09)_1px,transparent_1px)] [mask-image:linear-gradient(#000,transparent_85%)] [background-size:22px_22px]"
+        />
+        <Brand className="relative" />
+        <div className="relative flex flex-col gap-5">
+          <h1 className="text-5xl leading-[1.02] font-bold lg:text-6xl">
+            Cold emails that{" "}
+            <span className="text-signal font-serif font-normal italic">
+              sound like you.
+            </span>
+          </h1>
+          <p className="text-sidebar-foreground max-w-md text-lg">
+            Upload your list, write once, and follow up until someone replies,
+            all from your own Gmail.
+          </p>
+        </div>
+        <p className="text-sidebar-foreground/70 relative text-sm">
+          Free to start · You approve every email · Unsubscribes respected
+        </p>
+      </section>
+
+      <section className="flex flex-1 items-center justify-center px-4 py-12">
+        <Card className="w-full max-w-sm rounded-3xl">
+          <CardHeader className="gap-3">
+            <Brand size="sm" className="md:hidden" />
+            <div className="flex flex-col gap-1.5">
+              <CardTitle className="font-display text-2xl font-bold tracking-tight">
+                Welcome to LeadX
+              </CardTitle>
+              <CardDescription>
+                Sign in to write personal cold emails, send them from your
+                Gmail, and keep track of every reply.
+              </CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <Suspense fallback={<LoginFormSkeleton />}>
+              <LoginForm searchParams={searchParams} />
+            </Suspense>
+          </CardContent>
+        </Card>
+      </section>
     </main>
   );
 }
