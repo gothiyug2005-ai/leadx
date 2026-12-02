@@ -36,3 +36,18 @@ describe("buttons and chips", () => {
     expect(badgeVariants({ variant: "sent" })).toContain("text-signal-ink");
   });
 });
+
+describe("logo", () => {
+  it("renders the wordmark and the X tile", async () => {
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { Brand } = await import("@/components/brand");
+    const full = renderToStaticMarkup(createElement(Brand));
+    expect(full).toContain('aria-label="LeadX"');
+    expect(full).toContain(">lead<");
+    expect(full).toContain("bg-signal");
+    const icon = renderToStaticMarkup(createElement(Brand, { iconOnly: true }));
+    expect(icon).not.toContain(">lead<");
+    expect(icon).toContain('aria-label="LeadX"');
+  });
+});
