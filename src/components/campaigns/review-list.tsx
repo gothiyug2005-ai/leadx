@@ -11,6 +11,7 @@ import {
   SkipForward,
   Wand2,
 } from "lucide-react";
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
@@ -42,6 +43,8 @@ import type { QualityReport } from "@/lib/writer/quality";
 
 export interface ReviewEmail {
   id: string;
+  /** The LeadX conversation, once the email has been sent. */
+  threadId: string | null;
   subject: string | null;
   body: string;
   status: string;
@@ -96,8 +99,13 @@ export function ReviewList({
   const approvable = drafts.filter(
     (draft) => !draft.approved && errorsOf(draft).length === 0,
   );
-  const now = approved.slice(0, remainingToday).length;
-  const later = approved.length - now;
+  // Without Gmail only sample people can be emailed, and only as a simulation.
+  const sendable = sendingFrom
+    ? approved
+    : approved.filter((draft) => draft.isSample);
+  const waiting = approved.length - sendable.length;
+  const now = sendable.slice(0, remainingToday).length;
+  const later = sendable.length - now;
   const scheduled = outgoing.filter((email) => email.status === "scheduled");
 
   function run<T>(
@@ -244,6 +252,16 @@ export function ReviewList({
                       {email.error}
                     </span>
                   ) : null}
+                  {email.threadId ? (
+                    <Link
+                      href={`/replies/${email.threadId}`}
+                      className="text-signal-ink text-xs font-semibold hover:underline"
+                    >
+                      {email.isSample
+                        ? "Open conversation · try a reply"
+                        : "Open conversation"}
+                    </Link>
+                  ) : null}
                 </span>
                 <span className="text-muted-foreground font-mono text-xs">
                   {email.status === "sent"
@@ -272,11 +290,15 @@ export function ReviewList({
       <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Send {approved.length} emails?</DialogTitle>
+            <DialogTitle>
+              {sendingFrom
+                ? `Send ${sendable.length} ${sendable.length === 1 ? "email" : "emails"}?`
+                : `Simulate ${sendable.length} sample ${sendable.length === 1 ? "email" : "emails"}?`}
+            </DialogTitle>
             <DialogDescription>
               {sendingFrom
                 ? `From ${sendingFrom}. `
-                : "Gmail isn't connected, so these sample emails are simulated. Nothing is really sent. "}
+                : "Gmail isn't connected, so only sample people can be emailed, and nothing is really sent. "}
               Your daily limit is {dailyCap}.
             </DialogDescription>
           </DialogHeader>
@@ -300,6 +322,16 @@ export function ReviewList({
                 </span>
               </li>
             ) : null}
+            {waiting ? (
+              <li className="flex items-center gap-2">
+                <span className="bg-ember size-2 rounded-full" aria-hidden />
+                <span>
+                  <span className="font-semibold">{waiting}</span> real{" "}
+                  {waiting === 1 ? "email waits" : "emails wait"} until you
+                  connect Gmail in Settings
+                </span>
+              </li>
+            ) : null}
             <li className="text-muted-foreground">
               Anyone who replies or unsubscribes is never followed up.
             </li>
@@ -310,16 +342,21 @@ export function ReviewList({
             </Button>
             <Button
               variant="signal"
-              disabled={pending}
+              disabled={pending || sendable.length === 0}
               onClick={() =>
                 run(
                   () => sendApproved(campaignId),
                   (data) => {
                     setConfirming(false);
                     if (data.firstError) toast.error(data.firstError);
+                    if (data.waitingForGmail)
+                      toast.info(
+                        `${data.waitingForGmail} real ${data.waitingForGmail === 1 ? "email waits" : "emails wait"} until you connect Gmail in Settings.`,
+                      );
+                    const later = data.queued - data.sentNow;
                     return data.simulated
-                      ? `Simulated: ${data.sentNow} sent now, ${data.queued - data.sentNow} scheduled`
-                      : `${data.sentNow} sent, ${data.queued - data.sentNow} scheduled`;
+                      ? `Simulated ${data.sentNow} sample ${data.sentNow === 1 ? "email" : "emails"}${later ? `, ${later} scheduled` : ""}`
+                      : `${data.sentNow} sent now, ${later} going out a few minutes apart`;
                   },
                 )
               }

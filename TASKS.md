@@ -105,6 +105,29 @@ Each step ships as its own branch and pull request, reviewed before the next one
 - [x] Deploy guide: [docs/DEPLOY.md](./docs/DEPLOY.md)
 - [ ] Deploy to Vercel (needs your accounts; follow the guide)
 
+## Step 13: New brand ✅
+
+- [x] Ink, paper, signal green and ember colours; Instrument Sans and Serif; logo and app icon
+- [x] Pill buttons and status chips, dark sidebar, new sign-in and landing pages
+
+## Steps 14–21: Cold email tool for anyone ✅
+
+The product changed direction from job seekers to cold email for anyone.
+
+- [x] Database: campaigns, contacts and imports replace targets, companies, people and research
+- [x] Three-question setup (goal, about you, tone)
+- [x] Campaigns with a goal, one ask and a starter email per goal
+- [x] Spreadsheet upload (CSV and Excel) with column matching and skip reasons; add by hand;
+      sample people
+- [x] Template emails with `{blanks}` and fallbacks, or AI-personalised (Haiku 5.5 by default)
+- [x] Batch review, approve and send; today's allowance spaced out, the rest scheduled
+- [x] Template follow-ups on day 3 and 7 that stop on reply, bounce or unsubscribe
+- [x] Replies sorted with suggested answers; unsubscribes on a permanent never-email list
+- [x] Results per campaign and overall, spreadsheet export
+- [x] Removed resume and job-posting reading, people and email finding, research, LinkedIn notes,
+      pipeline and insights
+- [ ] Deploy to Vercel and run a private beta (follow docs/DEPLOY.md)
+
 ## Open items
 
 - Gmail read access is a Google "restricted" scope: public launch needs Google verification and

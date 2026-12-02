@@ -29,9 +29,9 @@ export default function SetupPage() {
           Finish connecting LeadX
         </h1>
         <p className="text-muted-foreground">
-          LeadX needs a database before anyone can sign in. Everything else is
-          optional to begin with: until a service is connected, LeadX uses
-          clearly labelled sample data for it.
+          LeadX needs a database before anyone can sign in. Gmail is needed to
+          send real email (until then, sample people get simulated sends), and
+          AI is optional: without it LeadX works in template mode.
         </p>
       </div>
       <Suspense fallback={<SetupSkeleton />}>
@@ -71,7 +71,7 @@ async function SetupChecklist() {
                   ) : group.required ? (
                     <Badge variant="destructive">Required</Badge>
                   ) : (
-                    <Badge variant="outline">Sample data</Badge>
+                    <Badge variant="outline">Not connected</Badge>
                   )}
                 </div>
               </CardHeader>

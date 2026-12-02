@@ -16,6 +16,7 @@ import {
   getCampaign,
   getContacts,
   getFirstEmails,
+  getThreadIds,
   type FirstEmail,
 } from "@/lib/data/campaigns";
 import { getGmailStatus } from "@/lib/data/gmail";
@@ -34,10 +35,16 @@ export default function ReviewPage({
   );
 }
 
-function toReview(email: FirstEmail): ReviewEmail {
+function toReview(
+  email: FirstEmail,
+  threads: Map<string, string>,
+): ReviewEmail {
   const contact = email.contact;
   return {
     id: email.id,
+    threadId: email.gmail_thread_id
+      ? (threads.get(email.gmail_thread_id) ?? null)
+      : null,
     subject: email.subject,
     body: email.body,
     status: email.status,
@@ -95,7 +102,12 @@ async function Review({
     );
   }
 
-  const reviews = emails.map(toReview);
+  const threads = await getThreadIds(
+    emails
+      .map((email) => email.gmail_thread_id)
+      .filter((value): value is string => Boolean(value)),
+  );
+  const reviews = emails.map((email) => toReview(email, threads));
   return (
     <ReviewList
       campaignId={id}

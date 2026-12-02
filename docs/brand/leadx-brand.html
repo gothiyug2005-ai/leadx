@@ -1,269 +1,1079 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LeadX Brand</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Instrument+Sans:wght@500;600;700&family=Instrument+Serif:ital@0;1&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<style>
-:root{
-  --ink:#0D0F0E; --ink-2:#1A1D1B; --ink-3:#2A2E2B;
-  --paper:#F6F4EE; --paper-2:#EEEBE2; --card:#FFFFFF;
-  --line:#E2DED3; --muted:#5E5B53; --faint:#A8A49A;
-  --signal:#12C77A; --signal-ink:#087A4B; --mint:#D9F8E8; --mint-2:#B6F0D2;
-  --ember:#FF6B3D; --ember-ink:#C2410C; --ember-soft:#FFE6DC;
-  --display:"Instrument Sans",system-ui,sans-serif; --serif:"Instrument Serif",Georgia,serif;
-  --body:"Geist",system-ui,sans-serif; --mono:"Geist Mono",ui-monospace,monospace;
-}
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--paper);color:var(--ink);font-family:var(--body);-webkit-font-smoothing:antialiased}
-section{padding:56px 64px;border-bottom:1px solid var(--line)}
-.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-h2.sec{font-family:var(--display);font-weight:700;font-size:40px;letter-spacing:-.03em;margin:8px 0 28px}
-.serif{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-.01em}
-.mark{background:linear-gradient(transparent 58%,var(--mint-2) 58%,var(--mint-2) 92%,transparent 92%);padding:0 .08em}
-/* logo */
-.logo{display:inline-flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;letter-spacing:-.04em}
-.logo .x{display:grid;place-items:center;background:var(--signal);color:var(--ink);border-radius:10px;font-size:.8em;line-height:1;font-weight:700;letter-spacing:0;transform:rotate(-6deg)}
-.logo.lg{font-size:72px}.logo.lg .x{width:84px;height:84px;border-radius:22px}
-.logo.md{font-size:26px}.logo.md .x{width:32px;height:32px;border-radius:9px}
-.logo .x svg{width:62%;height:62%}
-/* buttons */
-.btn{display:inline-flex;align-items:center;gap:8px;font-family:var(--body);font-weight:600;font-size:15px;border-radius:999px;padding:12px 22px;border:1.5px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer}
-.btn.signal{background:var(--signal);border-color:var(--signal);color:var(--ink)}
-.btn.ghost{background:transparent;color:var(--ink)}
-.btn.sm{font-size:13px;padding:7px 14px}
-.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;border-radius:999px;padding:4px 10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-.chip .dot{width:7px;height:7px;border-radius:50%}
-.chip.green{background:var(--mint);border-color:var(--mint-2);color:var(--signal-ink)}
-.chip.ember{background:var(--ember-soft);border-color:#FFC9B5;color:var(--ember-ink)}
-.chip.dark{background:var(--ink);border-color:var(--ink);color:var(--paper)}
-/* palette */
-.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
-.sw{border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
-.sw .c{height:120px;display:flex;align-items:flex-end;padding:14px;font-family:var(--display);font-weight:700;font-size:20px}
-.sw .m{padding:12px 14px;font-family:var(--mono);font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
-/* type */
-.typerow{display:grid;grid-template-columns:200px 1fr;gap:24px;align-items:baseline;padding:16px 0;border-top:1px dashed var(--line)}
-/* hero */
-.hero{background:var(--ink);color:var(--paper);position:relative;overflow:hidden;padding:0}
-.hero .bg{position:absolute;inset:0;background:
-  radial-gradient(600px 300px at 78% 30%,rgba(18,199,122,.28),transparent 70%),
-  radial-gradient(500px 260px at 15% 90%,rgba(255,107,61,.14),transparent 70%);}
-.hero .grid{position:absolute;inset:0;background-image:radial-gradient(rgba(246,244,238,.09) 1px,transparent 1px);background-size:22px 22px;mask-image:linear-gradient(#000,transparent 85%)}
-.nav{position:relative;display:flex;align-items:center;justify-content:space-between;padding:22px 64px}
-.nav .links{display:flex;gap:28px;font-size:14px;color:#CFCBC0}
-.hero .in{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;padding:56px 64px 72px;align-items:center}
-.hero h1{font-family:var(--display);font-weight:700;font-size:76px;line-height:.98;letter-spacing:-.045em}
-.hero h1 .serif{color:var(--signal);font-size:1.06em}
-.hero p.lead{margin-top:22px;font-size:19px;line-height:1.55;color:#CFCBC0;max-width:520px}
-.hero .ctas{display:flex;gap:12px;margin-top:30px}
-.hero .btn.ghost{color:var(--paper);border-color:#4A4F4B}
-.hero .mail .btn.ghost{color:var(--ink);border-color:var(--line)}
-.trust{margin-top:26px;display:flex;gap:18px;font-size:13px;color:#A8A49A}
-.trust span::before{content:"✓ ";color:var(--signal)}
-/* email card in hero */
-.stack{position:relative;height:440px;margin-top:40px}
-.mail{position:absolute;background:var(--card);color:var(--ink);border-radius:20px;box-shadow:0 30px 60px -20px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.06);padding:20px 22px;width:400px}
-.mail .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-.mail .to{font-size:13px;color:var(--muted)}
-.mail .subj{font-family:var(--display);font-weight:600;font-size:17px;margin-bottom:8px;letter-spacing:-.01em}
-.mail .bd{font-size:14px;line-height:1.55;color:#2c2f2d}
-.mail .fill{background:var(--mint);border-radius:5px;padding:0 4px;color:var(--signal-ink);font-weight:500}
-.mail .ft{display:flex;gap:8px;margin-top:14px;align-items:center}
-.m1{top:10px;left:10px;transform:rotate(-2.5deg)}
-.m2{top:262px;left:110px;transform:rotate(1.5deg);width:360px}
-.reply{position:absolute;right:-6px;top:-44px;background:var(--ember);color:var(--ink);border-radius:16px;padding:12px 16px;font-size:13px;font-weight:600;box-shadow:0 14px 30px -10px rgba(255,107,61,.6)}
-.stat{position:absolute;right:0;top:150px;background:var(--ink-2);border:1px solid var(--ink-3);border-radius:16px;padding:14px 18px;color:var(--paper)}
-.stat b{font-family:var(--display);font-size:30px;letter-spacing:-.03em}
-.stat small{display:block;color:#A8A49A;font-size:12px}
-/* app mock */
-.app{display:grid;grid-template-columns:232px 1fr;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:var(--card);box-shadow:0 30px 60px -30px rgba(13,15,14,.25)}
-.side{background:var(--ink);color:#CFCBC0;padding:22px 16px;display:flex;flex-direction:column;gap:4px;min-height:640px}
-.side .logo{color:var(--paper);margin:0 8px 22px}
-.side a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;font-size:14px}
-.side a.on{background:var(--ink-3);color:var(--paper)}
-.side a .n{margin-left:auto;font-family:var(--mono);font-size:11px;background:var(--signal);color:var(--ink);border-radius:999px;padding:1px 7px}
-.side .cap{margin-top:auto;background:var(--ink-2);border:1px solid var(--ink-3);border-radius:14px;padding:14px;font-size:12px}
-.bar{height:6px;border-radius:9px;background:var(--ink-3);margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;width:45%;background:var(--signal)}
-.main{padding:28px 32px;background:var(--paper)}
-.main h3{font-family:var(--display);font-weight:700;font-size:30px;letter-spacing:-.03em}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
-.kpi small{color:var(--muted);font-size:12px}
-.kpi b{display:block;font-family:var(--display);font-size:30px;letter-spacing:-.03em;margin-top:4px}
-.kpi.hi{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.kpi.hi small{color:#A8A49A}.kpi.hi b{color:var(--signal)}
-.list{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
-.row{display:grid;grid-template-columns:28px 1.3fr 1fr 2fr auto;gap:14px;align-items:center;padding:14px 18px;border-top:1px solid var(--line);font-size:14px}
-.row:first-child{border-top:0}
-.row.h{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);background:var(--paper-2)}
-.av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;background:var(--mint);color:var(--signal-ink)}
-.prev{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cb{width:18px;height:18px;border-radius:6px;border:1.5px solid var(--ink);display:grid;place-items:center;background:var(--ink);color:var(--signal);font-size:12px}
-.cb.off{background:transparent}
-.toolbar{display:flex;justify-content:space-between;align-items:center;margin:20px 0 12px}
-/* upload */
-.drop{border:2px dashed var(--faint);border-radius:20px;background:var(--card);padding:34px;text-align:center}
-.drop b{font-family:var(--display);font-size:22px;letter-spacing:-.02em}
-.steps{display:flex;gap:8px;margin:18px 0 22px}
-.step{flex:1;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:13px;font-weight:500}
-.step i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:12px;background:var(--paper-2)}
-.step.done i{background:var(--signal);color:var(--ink)}
-.step.now{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
-.step.now i{background:var(--ink);color:var(--paper)}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}
-</style>
-</head>
-<body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LeadX Brand</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Instrument+Sans:wght@500;600;700&family=Instrument+Serif:ital@0;1&family=Geist+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --ink: #0d0f0e;
+        --ink-2: #1a1d1b;
+        --ink-3: #2a2e2b;
+        --paper: #f6f4ee;
+        --paper-2: #eeebe2;
+        --card: #ffffff;
+        --line: #e2ded3;
+        --muted: #5e5b53;
+        --faint: #a8a49a;
+        --signal: #12c77a;
+        --signal-ink: #087a4b;
+        --mint: #d9f8e8;
+        --mint-2: #b6f0d2;
+        --ember: #ff6b3d;
+        --ember-ink: #c2410c;
+        --ember-soft: #ffe6dc;
+        --display: "Instrument Sans", system-ui, sans-serif;
+        --serif: "Instrument Serif", Georgia, serif;
+        --body: "Geist", system-ui, sans-serif;
+        --mono: "Geist Mono", ui-monospace, monospace;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        background: var(--paper);
+        color: var(--ink);
+        font-family: var(--body);
+        -webkit-font-smoothing: antialiased;
+      }
+      section {
+        padding: 56px 64px;
+        border-bottom: 1px solid var(--line);
+      }
+      .eyebrow {
+        font-family: var(--mono);
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      h2.sec {
+        font-family: var(--display);
+        font-weight: 700;
+        font-size: 40px;
+        letter-spacing: -0.03em;
+        margin: 8px 0 28px;
+      }
+      .serif {
+        font-family: var(--serif);
+        font-style: italic;
+        font-weight: 400;
+        letter-spacing: -0.01em;
+      }
+      .mark {
+        background: linear-gradient(
+          transparent 58%,
+          var(--mint-2) 58%,
+          var(--mint-2) 92%,
+          transparent 92%
+        );
+        padding: 0 0.08em;
+      }
+      /* logo */
+      .logo {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--display);
+        font-weight: 700;
+        letter-spacing: -0.04em;
+      }
+      .logo .x {
+        display: grid;
+        place-items: center;
+        background: var(--signal);
+        color: var(--ink);
+        border-radius: 10px;
+        font-size: 0.8em;
+        line-height: 1;
+        font-weight: 700;
+        letter-spacing: 0;
+        transform: rotate(-6deg);
+      }
+      .logo.lg {
+        font-size: 72px;
+      }
+      .logo.lg .x {
+        width: 84px;
+        height: 84px;
+        border-radius: 22px;
+      }
+      .logo.md {
+        font-size: 26px;
+      }
+      .logo.md .x {
+        width: 32px;
+        height: 32px;
+        border-radius: 9px;
+      }
+      .logo .x svg {
+        width: 62%;
+        height: 62%;
+      }
+      /* buttons */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: var(--body);
+        font-weight: 600;
+        font-size: 15px;
+        border-radius: 999px;
+        padding: 12px 22px;
+        border: 1.5px solid var(--ink);
+        background: var(--ink);
+        color: var(--paper);
+        cursor: pointer;
+      }
+      .btn.signal {
+        background: var(--signal);
+        border-color: var(--signal);
+        color: var(--ink);
+      }
+      .btn.ghost {
+        background: transparent;
+        color: var(--ink);
+      }
+      .btn.sm {
+        font-size: 13px;
+        padding: 7px 14px;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        border-radius: 999px;
+        padding: 4px 10px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+      }
+      .chip .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+      }
+      .chip.green {
+        background: var(--mint);
+        border-color: var(--mint-2);
+        color: var(--signal-ink);
+      }
+      .chip.ember {
+        background: var(--ember-soft);
+        border-color: #ffc9b5;
+        color: var(--ember-ink);
+      }
+      .chip.dark {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: var(--paper);
+      }
+      /* palette */
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+      }
+      .sw {
+        border-radius: 18px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        background: var(--card);
+      }
+      .sw .c {
+        height: 120px;
+        display: flex;
+        align-items: flex-end;
+        padding: 14px;
+        font-family: var(--display);
+        font-weight: 700;
+        font-size: 20px;
+      }
+      .sw .m {
+        padding: 12px 14px;
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--muted);
+        display: flex;
+        justify-content: space-between;
+      }
+      /* type */
+      .typerow {
+        display: grid;
+        grid-template-columns: 200px 1fr;
+        gap: 24px;
+        align-items: baseline;
+        padding: 16px 0;
+        border-top: 1px dashed var(--line);
+      }
+      /* hero */
+      .hero {
+        background: var(--ink);
+        color: var(--paper);
+        position: relative;
+        overflow: hidden;
+        padding: 0;
+      }
+      .hero .bg {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(
+            600px 300px at 78% 30%,
+            rgba(18, 199, 122, 0.28),
+            transparent 70%
+          ),
+          radial-gradient(
+            500px 260px at 15% 90%,
+            rgba(255, 107, 61, 0.14),
+            transparent 70%
+          );
+      }
+      .hero .grid {
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(
+          rgba(246, 244, 238, 0.09) 1px,
+          transparent 1px
+        );
+        background-size: 22px 22px;
+        mask-image: linear-gradient(#000, transparent 85%);
+      }
+      .nav {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 22px 64px;
+      }
+      .nav .links {
+        display: flex;
+        gap: 28px;
+        font-size: 14px;
+        color: #cfcbc0;
+      }
+      .hero .in {
+        position: relative;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 48px;
+        padding: 56px 64px 72px;
+        align-items: center;
+      }
+      .hero h1 {
+        font-family: var(--display);
+        font-weight: 700;
+        font-size: 76px;
+        line-height: 0.98;
+        letter-spacing: -0.045em;
+      }
+      .hero h1 .serif {
+        color: var(--signal);
+        font-size: 1.06em;
+      }
+      .hero p.lead {
+        margin-top: 22px;
+        font-size: 19px;
+        line-height: 1.55;
+        color: #cfcbc0;
+        max-width: 520px;
+      }
+      .hero .ctas {
+        display: flex;
+        gap: 12px;
+        margin-top: 30px;
+      }
+      .hero .btn.ghost {
+        color: var(--paper);
+        border-color: #4a4f4b;
+      }
+      .hero .mail .btn.ghost {
+        color: var(--ink);
+        border-color: var(--line);
+      }
+      .trust {
+        margin-top: 26px;
+        display: flex;
+        gap: 18px;
+        font-size: 13px;
+        color: #a8a49a;
+      }
+      .trust span::before {
+        content: "✓ ";
+        color: var(--signal);
+      }
+      /* email card in hero */
+      .stack {
+        position: relative;
+        height: 440px;
+        margin-top: 40px;
+      }
+      .mail {
+        position: absolute;
+        background: var(--card);
+        color: var(--ink);
+        border-radius: 20px;
+        box-shadow:
+          0 30px 60px -20px rgba(0, 0, 0, 0.6),
+          0 0 0 1px rgba(255, 255, 255, 0.06);
+        padding: 20px 22px;
+        width: 400px;
+      }
+      .mail .hd {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+      .mail .to {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .mail .subj {
+        font-family: var(--display);
+        font-weight: 600;
+        font-size: 17px;
+        margin-bottom: 8px;
+        letter-spacing: -0.01em;
+      }
+      .mail .bd {
+        font-size: 14px;
+        line-height: 1.55;
+        color: #2c2f2d;
+      }
+      .mail .fill {
+        background: var(--mint);
+        border-radius: 5px;
+        padding: 0 4px;
+        color: var(--signal-ink);
+        font-weight: 500;
+      }
+      .mail .ft {
+        display: flex;
+        gap: 8px;
+        margin-top: 14px;
+        align-items: center;
+      }
+      .m1 {
+        top: 10px;
+        left: 10px;
+        transform: rotate(-2.5deg);
+      }
+      .m2 {
+        top: 262px;
+        left: 110px;
+        transform: rotate(1.5deg);
+        width: 360px;
+      }
+      .reply {
+        position: absolute;
+        right: -6px;
+        top: -44px;
+        background: var(--ember);
+        color: var(--ink);
+        border-radius: 16px;
+        padding: 12px 16px;
+        font-size: 13px;
+        font-weight: 600;
+        box-shadow: 0 14px 30px -10px rgba(255, 107, 61, 0.6);
+      }
+      .stat {
+        position: absolute;
+        right: 0;
+        top: 150px;
+        background: var(--ink-2);
+        border: 1px solid var(--ink-3);
+        border-radius: 16px;
+        padding: 14px 18px;
+        color: var(--paper);
+      }
+      .stat b {
+        font-family: var(--display);
+        font-size: 30px;
+        letter-spacing: -0.03em;
+      }
+      .stat small {
+        display: block;
+        color: #a8a49a;
+        font-size: 12px;
+      }
+      /* app mock */
+      .app {
+        display: grid;
+        grid-template-columns: 232px 1fr;
+        border-radius: 22px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        background: var(--card);
+        box-shadow: 0 30px 60px -30px rgba(13, 15, 14, 0.25);
+      }
+      .side {
+        background: var(--ink);
+        color: #cfcbc0;
+        padding: 22px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-height: 640px;
+      }
+      .side .logo {
+        color: var(--paper);
+        margin: 0 8px 22px;
+      }
+      .side a {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        font-size: 14px;
+      }
+      .side a.on {
+        background: var(--ink-3);
+        color: var(--paper);
+      }
+      .side a .n {
+        margin-left: auto;
+        font-family: var(--mono);
+        font-size: 11px;
+        background: var(--signal);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 1px 7px;
+      }
+      .side .cap {
+        margin-top: auto;
+        background: var(--ink-2);
+        border: 1px solid var(--ink-3);
+        border-radius: 14px;
+        padding: 14px;
+        font-size: 12px;
+      }
+      .bar {
+        height: 6px;
+        border-radius: 9px;
+        background: var(--ink-3);
+        margin-top: 8px;
+        overflow: hidden;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        width: 45%;
+        background: var(--signal);
+      }
+      .main {
+        padding: 28px 32px;
+        background: var(--paper);
+      }
+      .main h3 {
+        font-family: var(--display);
+        font-weight: 700;
+        font-size: 30px;
+        letter-spacing: -0.03em;
+      }
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin: 22px 0;
+      }
+      .kpi {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 16px;
+      }
+      .kpi small {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .kpi b {
+        display: block;
+        font-family: var(--display);
+        font-size: 30px;
+        letter-spacing: -0.03em;
+        margin-top: 4px;
+      }
+      .kpi.hi {
+        background: var(--ink);
+        color: var(--paper);
+        border-color: var(--ink);
+      }
+      .kpi.hi small {
+        color: #a8a49a;
+      }
+      .kpi.hi b {
+        color: var(--signal);
+      }
+      .list {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        overflow: hidden;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 28px 1.3fr 1fr 2fr auto;
+        gap: 14px;
+        align-items: center;
+        padding: 14px 18px;
+        border-top: 1px solid var(--line);
+        font-size: 14px;
+      }
+      .row:first-child {
+        border-top: 0;
+      }
+      .row.h {
+        font-family: var(--mono);
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        background: var(--paper-2);
+      }
+      .av {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-size: 12px;
+        font-weight: 600;
+        background: var(--mint);
+        color: var(--signal-ink);
+      }
+      .prev {
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .cb {
+        width: 18px;
+        height: 18px;
+        border-radius: 6px;
+        border: 1.5px solid var(--ink);
+        display: grid;
+        place-items: center;
+        background: var(--ink);
+        color: var(--signal);
+        font-size: 12px;
+      }
+      .cb.off {
+        background: transparent;
+      }
+      .toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin: 20px 0 12px;
+      }
+      /* upload */
+      .drop {
+        border: 2px dashed var(--faint);
+        border-radius: 20px;
+        background: var(--card);
+        padding: 34px;
+        text-align: center;
+      }
+      .drop b {
+        font-family: var(--display);
+        font-size: 22px;
+        letter-spacing: -0.02em;
+      }
+      .steps {
+        display: flex;
+        gap: 8px;
+        margin: 18px 0 22px;
+      }
+      .step {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 12px 14px;
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .step i {
+        font-style: normal;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-family: var(--mono);
+        font-size: 12px;
+        background: var(--paper-2);
+      }
+      .step.done i {
+        background: var(--signal);
+        color: var(--ink);
+      }
+      .step.now {
+        border-color: var(--ink);
+        box-shadow: inset 0 0 0 1px var(--ink);
+      }
+      .step.now i {
+        background: var(--ink);
+        color: var(--paper);
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 28px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 1. HERO -->
+    <section class="hero" id="hero">
+      <div class="bg"></div>
+      <div class="grid"></div>
+      <div class="nav">
+        <span class="logo md" style="color: var(--paper)"
+          >lead<span class="x">X</span></span
+        >
+        <div class="links">
+          <span>How it works</span><span>Use cases</span><span>Pricing</span>
+        </div>
+        <div style="display: flex; gap: 10px">
+          <span
+            class="btn ghost sm"
+            style="color: var(--paper); border-color: #4a4f4b"
+            >Log in</span
+          ><span class="btn signal sm">Start free</span>
+        </div>
+      </div>
+      <div class="in">
+        <div>
+          <span
+            class="chip dark"
+            style="background: #1a1d1b; border-color: #2a2e2b; color: #cfcbc0"
+            ><span class="dot" style="background: var(--signal)"></span>Cold
+            email for humans, not spam cannons</span
+          >
+          <h1 style="margin-top: 22px">
+            Cold emails that <span class="serif">sound like you.</span
+            ><br />Replies that land.
+          </h1>
+          <p class="lead">
+            Upload your list, write once, and LeadX turns it into personal
+            emails from your own Gmail, with polite follow-ups that stop the
+            moment someone replies.
+          </p>
+          <div class="ctas">
+            <span class="btn signal">Send your first campaign →</span
+            ><span class="btn ghost">See an example</span>
+          </div>
+          <div class="trust">
+            <span>Free to start</span><span>Sends from your Gmail</span
+            ><span>You approve every email</span>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="mail m1">
+            <div class="hd">
+              <span class="to">To: priya@acmefoods.in</span
+              ><span class="chip green"
+                ><span class="dot" style="background: var(--signal)"></span
+                >Personalised</span
+              >
+            </div>
+            <div class="subj">Quick idea for Acme's festive launch</div>
+            <div class="bd">
+              Hi <span class="fill">Priya</span>, loved
+              <span class="fill">Acme's new millet range</span>. We helped two
+              D2C brands cut ad costs 30% before Diwali. Worth a 15-minute chat
+              next week?
+            </div>
+            <div class="ft">
+              <span class="btn sm">Approve</span
+              ><span class="btn ghost sm">Edit</span>
+            </div>
+          </div>
+          <div class="mail m2">
+            <div class="hd">
+              <span class="to">Follow-up · day 3</span
+              ><span class="chip">Scheduled</span>
+            </div>
+            <div class="bd">
+              Hi Priya, just floating this back up in case it got buried. Happy
+              to share the two examples.
+            </div>
+          </div>
+          <div class="reply">↩ Priya replied: "Sure, Tuesday works!"</div>
+          <div class="stat"><b>24%</b><small>reply rate this week</small></div>
+        </div>
+      </div>
+    </section>
 
-<!-- 1. HERO -->
-<section class="hero" id="hero">
-  <div class="bg"></div><div class="grid"></div>
-  <div class="nav">
-    <span class="logo md" style="color:var(--paper)">lead<span class="x">X</span></span>
-    <div class="links"><span>How it works</span><span>Use cases</span><span>Pricing</span></div>
-    <div style="display:flex;gap:10px"><span class="btn ghost sm" style="color:var(--paper);border-color:#4A4F4B">Log in</span><span class="btn signal sm">Start free</span></div>
-  </div>
-  <div class="in">
-    <div>
-      <span class="chip dark" style="background:#1A1D1B;border-color:#2A2E2B;color:#CFCBC0"><span class="dot" style="background:var(--signal)"></span>Cold email for humans, not spam cannons</span>
-      <h1 style="margin-top:22px">Cold emails that <span class="serif">sound like you.</span><br>Replies that land.</h1>
-      <p class="lead">Upload your list, write once, and LeadX turns it into personal emails from your own Gmail, with polite follow-ups that stop the moment someone replies.</p>
-      <div class="ctas"><span class="btn signal">Send your first campaign →</span><span class="btn ghost">See an example</span></div>
-      <div class="trust"><span>Free to start</span><span>Sends from your Gmail</span><span>You approve every email</span></div>
-    </div>
-    <div class="stack">
-      <div class="mail m1">
-        <div class="hd"><span class="to">To: priya@acmefoods.in</span><span class="chip green"><span class="dot" style="background:var(--signal)"></span>Personalised</span></div>
-        <div class="subj">Quick idea for Acme's festive launch</div>
-        <div class="bd">Hi <span class="fill">Priya</span>, loved <span class="fill">Acme's new millet range</span>. We helped two D2C brands cut ad costs 30% before Diwali. Worth a 15-minute chat next week?</div>
-        <div class="ft"><span class="btn sm">Approve</span><span class="btn ghost sm">Edit</span></div>
+    <!-- 2. BRAND BOARD -->
+    <section id="brand">
+      <div class="eyebrow">LeadX · Brand system</div>
+      <h2 class="sec">
+        Bold ink, <span class="serif">signal green,</span> warm paper.
+      </h2>
+      <div class="two" style="align-items: center; margin-bottom: 40px">
+        <div
+          style="
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 22px;
+            padding: 44px;
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+          "
+        >
+          <span class="logo lg">lead<span class="x">X</span></span>
+          <div style="display: flex; gap: 16px; align-items: center">
+            <span
+              class="logo md"
+              style="
+                background: var(--ink);
+                color: var(--paper);
+                padding: 12px 16px;
+                border-radius: 14px;
+              "
+              >lead<span class="x">X</span></span
+            >
+            <span class="logo" style="font-size: 44px"
+              ><span
+                class="x"
+                style="width: 56px; height: 56px; border-radius: 16px"
+                >X</span
+              ></span
+            >
+            <span style="font-size: 13px; color: var(--muted)"
+              >Wordmark · on ink · app icon</span
+            >
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 18px">
+          <p style="font-size: 17px; line-height: 1.6; color: #2c2f2d">
+            The <b>X</b> is the moment a message crosses over and lands. Ink and
+            paper make it feel like real writing, not a robot. Signal green
+            means "go, sent, replied". Ember is saved for the best moment:
+            <span class="chip ember">New reply</span>
+          </p>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap">
+            <span class="btn">Primary</span
+            ><span class="btn signal">Signal action</span
+            ><span class="btn ghost">Secondary</span>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <span class="chip green"
+              ><span class="dot" style="background: var(--signal)"></span
+              >Sent</span
+            >
+            <span class="chip ember"
+              ><span class="dot" style="background: var(--ember)"></span
+              >Replied</span
+            >
+            <span class="chip"
+              ><span class="dot" style="background: var(--faint)"></span
+              >Draft</span
+            >
+            <span class="chip dark">Approved</span>
+          </div>
+        </div>
       </div>
-      <div class="mail m2">
-        <div class="hd"><span class="to">Follow-up · day 3</span><span class="chip">Scheduled</span></div>
-        <div class="bd">Hi Priya, just floating this back up in case it got buried. Happy to share the two examples.</div>
+      <div class="swatches">
+        <div class="sw">
+          <div class="c" style="background: var(--ink); color: var(--paper)">
+            Ink
+          </div>
+          <div class="m"><span>#0D0F0E</span><span>text · dark UI</span></div>
+        </div>
+        <div class="sw">
+          <div
+            class="c"
+            style="
+              background: var(--paper);
+              color: var(--ink);
+              border-bottom: 1px solid var(--line);
+            "
+          >
+            Paper
+          </div>
+          <div class="m"><span>#F6F4EE</span><span>background</span></div>
+        </div>
+        <div class="sw">
+          <div class="c" style="background: var(--signal); color: var(--ink)">
+            Signal
+          </div>
+          <div class="m">
+            <span>#12C77A</span><span>action · #087A4B text</span>
+          </div>
+        </div>
+        <div class="sw">
+          <div class="c" style="background: var(--ember); color: var(--ink)">
+            Ember
+          </div>
+          <div class="m">
+            <span>#FF6B3D</span><span>replies · moments</span>
+          </div>
+        </div>
       </div>
-      <div class="reply">↩ Priya replied: "Sure, Tuesday works!"</div>
-      <div class="stat"><b>24%</b><small>reply rate this week</small></div>
-    </div>
-  </div>
-</section>
+      <div style="margin-top: 36px">
+        <div class="typerow">
+          <span class="eyebrow">Display · Instrument Sans 700</span
+          ><span
+            style="
+              font-family: var(--display);
+              font-weight: 700;
+              font-size: 48px;
+              letter-spacing: -0.04em;
+            "
+            >Write once. Land everywhere.</span
+          >
+        </div>
+        <div class="typerow">
+          <span class="eyebrow">Accent · Instrument Serif italic</span
+          ><span class="serif" style="font-size: 48px">sound like you.</span>
+        </div>
+        <div class="typerow">
+          <span class="eyebrow">Body &amp; UI · Geist</span
+          ><span style="font-size: 17px; line-height: 1.6; max-width: 640px"
+            >LeadX writes short, personal emails from your details and theirs,
+            sends them from your Gmail, and follows up until someone
+            replies.</span
+          >
+        </div>
+        <div class="typerow">
+          <span class="eyebrow">Data · Geist Mono</span
+          ><span style="font-family: var(--mono); font-size: 15px"
+            >24 sent · 6 replied · 25.0% reply rate</span
+          >
+        </div>
+      </div>
+    </section>
 
-<!-- 2. BRAND BOARD -->
-<section id="brand">
-  <div class="eyebrow">LeadX · Brand system</div>
-  <h2 class="sec">Bold ink, <span class="serif">signal green,</span> warm paper.</h2>
-  <div class="two" style="align-items:center;margin-bottom:40px">
-    <div style="background:var(--card);border:1px solid var(--line);border-radius:22px;padding:44px;display:flex;flex-direction:column;gap:28px">
-      <span class="logo lg">lead<span class="x">X</span></span>
-      <div style="display:flex;gap:16px;align-items:center">
-        <span class="logo md" style="background:var(--ink);color:var(--paper);padding:12px 16px;border-radius:14px">lead<span class="x">X</span></span>
-        <span class="logo" style="font-size:44px"><span class="x" style="width:56px;height:56px;border-radius:16px">X</span></span>
-        <span style="font-size:13px;color:var(--muted)">Wordmark · on ink · app icon</span>
+    <!-- 3. APP: REVIEW & SEND -->
+    <section id="app" style="background: var(--paper-2)">
+      <div class="app">
+        <div class="side">
+          <span class="logo md">lead<span class="x">X</span></span>
+          <a
+            >◎ Today
+            <span class="n" style="background: var(--ember)">3</span></a
+          >
+          <a class="on">✉ Campaigns</a>
+          <a>☰ Contacts</a>
+          <a>↩ Replies <span class="n">6</span></a>
+          <a>▦ Results</a>
+          <a>⚙ Settings</a>
+          <div class="cap">
+            Sending today
+            <div
+              style="
+                font-family: var(--mono);
+                color: var(--paper);
+                margin-top: 4px;
+              "
+            >
+              9 / 20
+            </div>
+            <div class="bar"><i></i></div>
+          </div>
+        </div>
+        <div class="main">
+          <div class="eyebrow">Campaign · Find clients</div>
+          <h3 style="margin-top: 6px">
+            D2C marketing heads,
+            <span class="serif" style="color: var(--signal-ink)"
+              >festive push</span
+            >
+          </h3>
+          <div class="kpis">
+            <div class="kpi"><small>Contacts</small><b>48</b></div>
+            <div class="kpi"><small>Sent</small><b>24</b></div>
+            <div class="kpi hi"><small>Replies</small><b>6</b></div>
+            <div class="kpi"><small>Reply rate</small><b>25%</b></div>
+          </div>
+          <div class="toolbar">
+            <div style="display: flex; gap: 8px; align-items: center">
+              <b style="font-family: var(--display); font-size: 18px"
+                >Review drafts</b
+              ><span class="chip">12 ready</span>
+            </div>
+            <div style="display: flex; gap: 8px">
+              <span class="btn ghost sm">Edit template</span
+              ><span class="btn signal sm">Send 10 approved →</span>
+            </div>
+          </div>
+          <div class="list">
+            <div class="row h">
+              <span></span><span>Person</span><span>Company</span
+              ><span>Email preview</span><span>Status</span>
+            </div>
+            <div class="row">
+              <span class="cb">✓</span
+              ><span style="display: flex; gap: 10px; align-items: center"
+                ><span class="av">PS</span>Priya Shah</span
+              ><span>Acme Foods</span
+              ><span class="prev"
+                >Hi Priya, loved Acme's new millet range. We helped two
+                D2C…</span
+              ><span class="chip dark">Approved</span>
+            </div>
+            <div class="row">
+              <span class="cb">✓</span
+              ><span style="display: flex; gap: 10px; align-items: center"
+                ><span
+                  class="av"
+                  style="background: var(--ember-soft); color: var(--ember-ink)"
+                  >RK</span
+                >Rahul Kapoor</span
+              ><span>Zenith Wear</span
+              ><span class="prev"
+                >Hi Rahul, saw Zenith just opened in Pune. Quick idea for…</span
+              ><span class="chip dark">Approved</span>
+            </div>
+            <div class="row">
+              <span class="cb off"></span
+              ><span style="display: flex; gap: 10px; align-items: center"
+                ><span class="av" style="background: #e8e4ff; color: #4b3bb5"
+                  >AN</span
+                >Ananya Nair</span
+              ><span>Bloom Co</span
+              ><span class="prev"
+                >Hi Ananya, your Instagram drops have been brilliant this…</span
+              ><span class="chip">Draft</span>
+            </div>
+            <div class="row">
+              <span class="cb">✓</span
+              ><span style="display: flex; gap: 10px; align-items: center"
+                ><span class="av">VM</span>Vikram Mehta</span
+              ><span>Urban Tiffin</span
+              ><span class="prev"
+                >Hi Vikram, congrats on crossing 1 lakh orders. We helped…</span
+              ><span class="chip dark">Approved</span>
+            </div>
+            <div class="row">
+              <span></span
+              ><span style="display: flex; gap: 10px; align-items: center"
+                ><span class="av" style="background: var(--mint)">SI</span>Sara
+                Iqbal</span
+              ><span>Kettle &amp; Co</span
+              ><span class="prev"
+                >Thanks Sara, Tuesday 11am works. I'll send an invite…</span
+              ><span class="chip ember">Replied</span>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:18px">
-      <p style="font-size:17px;line-height:1.6;color:#2c2f2d">The <b>X</b> is the moment a message crosses over and lands. Ink and paper make it feel like real writing, not a robot. Signal green means "go, sent, replied". Ember is saved for the best moment: <span class="chip ember">New reply</span></p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <span class="btn">Primary</span><span class="btn signal">Signal action</span><span class="btn ghost">Secondary</span>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <span class="chip green"><span class="dot" style="background:var(--signal)"></span>Sent</span>
-        <span class="chip ember"><span class="dot" style="background:var(--ember)"></span>Replied</span>
-        <span class="chip"><span class="dot" style="background:var(--faint)"></span>Draft</span>
-        <span class="chip dark">Approved</span>
-      </div>
-    </div>
-  </div>
-  <div class="swatches">
-    <div class="sw"><div class="c" style="background:var(--ink);color:var(--paper)">Ink</div><div class="m"><span>#0D0F0E</span><span>text · dark UI</span></div></div>
-    <div class="sw"><div class="c" style="background:var(--paper);color:var(--ink);border-bottom:1px solid var(--line)">Paper</div><div class="m"><span>#F6F4EE</span><span>background</span></div></div>
-    <div class="sw"><div class="c" style="background:var(--signal);color:var(--ink)">Signal</div><div class="m"><span>#12C77A</span><span>action · #087A4B text</span></div></div>
-    <div class="sw"><div class="c" style="background:var(--ember);color:var(--ink)">Ember</div><div class="m"><span>#FF6B3D</span><span>replies · moments</span></div></div>
-  </div>
-  <div style="margin-top:36px">
-    <div class="typerow"><span class="eyebrow">Display · Instrument Sans 700</span><span style="font-family:var(--display);font-weight:700;font-size:48px;letter-spacing:-.04em">Write once. Land everywhere.</span></div>
-    <div class="typerow"><span class="eyebrow">Accent · Instrument Serif italic</span><span class="serif" style="font-size:48px">sound like you.</span></div>
-    <div class="typerow"><span class="eyebrow">Body &amp; UI · Geist</span><span style="font-size:17px;line-height:1.6;max-width:640px">LeadX writes short, personal emails from your details and theirs, sends them from your Gmail, and follows up until someone replies.</span></div>
-    <div class="typerow"><span class="eyebrow">Data · Geist Mono</span><span style="font-family:var(--mono);font-size:15px">24 sent · 6 replied · 25.0% reply rate</span></div>
-  </div>
-</section>
+    </section>
 
-<!-- 3. APP: REVIEW & SEND -->
-<section id="app" style="background:var(--paper-2)">
-  <div class="app">
-    <div class="side">
-      <span class="logo md">lead<span class="x">X</span></span>
-      <a>◎ Today <span class="n" style="background:var(--ember)">3</span></a>
-      <a class="on">✉ Campaigns</a>
-      <a>☰ Contacts</a>
-      <a>↩ Replies <span class="n">6</span></a>
-      <a>▦ Results</a>
-      <a>⚙ Settings</a>
-      <div class="cap">Sending today<div style="font-family:var(--mono);color:var(--paper);margin-top:4px">9 / 20</div><div class="bar"><i></i></div></div>
-    </div>
-    <div class="main">
-      <div class="eyebrow">Campaign · Find clients</div>
-      <h3 style="margin-top:6px">D2C marketing heads, <span class="serif" style="color:var(--signal-ink)">festive push</span></h3>
-      <div class="kpis">
-        <div class="kpi"><small>Contacts</small><b>48</b></div>
-        <div class="kpi"><small>Sent</small><b>24</b></div>
-        <div class="kpi hi"><small>Replies</small><b>6</b></div>
-        <div class="kpi"><small>Reply rate</small><b>25%</b></div>
+    <!-- 4. UPLOAD + TODAY -->
+    <section id="flow">
+      <div class="two">
+        <div>
+          <div class="eyebrow">New campaign · step 2 of 4</div>
+          <h3
+            style="
+              font-family: var(--display);
+              font-size: 28px;
+              letter-spacing: -0.03em;
+              margin: 6px 0 0;
+            "
+          >
+            Add your people
+          </h3>
+          <div class="steps">
+            <div class="step done"><i>✓</i>Goal</div>
+            <div class="step now"><i>2</i>People</div>
+            <div class="step"><i>3</i>Write</div>
+            <div class="step"><i>4</i>Send</div>
+          </div>
+          <div class="drop">
+            <div style="font-size: 34px">⇪</div>
+            <b>Drop your spreadsheet here</b>
+            <p style="color: var(--muted); font-size: 14px; margin: 8px 0 16px">
+              CSV or Excel · First name, Email, Company, Role, Note
+            </p>
+            <span class="btn sm">Choose file</span>
+          </div>
+          <div
+            style="margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap"
+          >
+            <span class="chip green"
+              ><span class="dot" style="background: var(--signal)"></span>46
+              ready</span
+            >
+            <span class="chip"
+              ><span class="dot" style="background: var(--faint)"></span>2
+              duplicates skipped</span
+            >
+            <span class="chip ember"
+              ><span class="dot" style="background: var(--ember)"></span>1
+              missing email</span
+            >
+          </div>
+        </div>
+        <div>
+          <div class="eyebrow">Today · Tuesday</div>
+          <h3
+            style="
+              font-family: var(--display);
+              font-size: 28px;
+              letter-spacing: -0.03em;
+              margin: 6px 0 18px;
+            "
+          >
+            Good morning, <span class="serif">Asha.</span>
+          </h3>
+          <div
+            style="
+              background: var(--ink);
+              color: var(--paper);
+              border-radius: 20px;
+              padding: 20px 22px;
+              margin-bottom: 14px;
+            "
+          >
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+              "
+            >
+              <b style="font-family: var(--display); font-size: 18px"
+                >3 replies to answer</b
+              ><span class="chip ember">New</span>
+            </div>
+            <p style="color: #cfcbc0; font-size: 14px; margin-top: 8px">
+              Priya (Acme) said yes to a call. A suggested reply is ready.
+            </p>
+            <span class="btn signal sm" style="margin-top: 14px"
+              >Open replies →</span
+            >
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px">
+            <div class="kpi">
+              <small>Follow-ups going out today</small><b>7</b>
+            </div>
+            <div class="kpi">
+              <small>Drafts waiting for you</small><b>12</b>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="toolbar">
-        <div style="display:flex;gap:8px;align-items:center"><b style="font-family:var(--display);font-size:18px">Review drafts</b><span class="chip">12 ready</span></div>
-        <div style="display:flex;gap:8px"><span class="btn ghost sm">Edit template</span><span class="btn signal sm">Send 10 approved →</span></div>
-      </div>
-      <div class="list">
-        <div class="row h"><span></span><span>Person</span><span>Company</span><span>Email preview</span><span>Status</span></div>
-        <div class="row"><span class="cb">✓</span><span style="display:flex;gap:10px;align-items:center"><span class="av">PS</span>Priya Shah</span><span>Acme Foods</span><span class="prev">Hi Priya, loved Acme's new millet range. We helped two D2C…</span><span class="chip dark">Approved</span></div>
-        <div class="row"><span class="cb">✓</span><span style="display:flex;gap:10px;align-items:center"><span class="av" style="background:var(--ember-soft);color:var(--ember-ink)">RK</span>Rahul Kapoor</span><span>Zenith Wear</span><span class="prev">Hi Rahul, saw Zenith just opened in Pune. Quick idea for…</span><span class="chip dark">Approved</span></div>
-        <div class="row"><span class="cb off"></span><span style="display:flex;gap:10px;align-items:center"><span class="av" style="background:#E8E4FF;color:#4B3BB5">AN</span>Ananya Nair</span><span>Bloom Co</span><span class="prev">Hi Ananya, your Instagram drops have been brilliant this…</span><span class="chip">Draft</span></div>
-        <div class="row"><span class="cb">✓</span><span style="display:flex;gap:10px;align-items:center"><span class="av">VM</span>Vikram Mehta</span><span>Urban Tiffin</span><span class="prev">Hi Vikram, congrats on crossing 1 lakh orders. We helped…</span><span class="chip dark">Approved</span></div>
-        <div class="row"><span></span><span style="display:flex;gap:10px;align-items:center"><span class="av" style="background:var(--mint)">SI</span>Sara Iqbal</span><span>Kettle &amp; Co</span><span class="prev">Thanks Sara, Tuesday 11am works. I'll send an invite…</span><span class="chip ember">Replied</span></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- 4. UPLOAD + TODAY -->
-<section id="flow">
-  <div class="two">
-    <div>
-      <div class="eyebrow">New campaign · step 2 of 4</div>
-      <h3 style="font-family:var(--display);font-size:28px;letter-spacing:-.03em;margin:6px 0 0">Add your people</h3>
-      <div class="steps">
-        <div class="step done"><i>✓</i>Goal</div><div class="step now"><i>2</i>People</div><div class="step"><i>3</i>Write</div><div class="step"><i>4</i>Send</div>
-      </div>
-      <div class="drop">
-        <div style="font-size:34px">⇪</div>
-        <b>Drop your spreadsheet here</b>
-        <p style="color:var(--muted);font-size:14px;margin:8px 0 16px">CSV or Excel · First name, Email, Company, Role, Note</p>
-        <span class="btn sm">Choose file</span>
-      </div>
-      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
-        <span class="chip green"><span class="dot" style="background:var(--signal)"></span>46 ready</span>
-        <span class="chip"><span class="dot" style="background:var(--faint)"></span>2 duplicates skipped</span>
-        <span class="chip ember"><span class="dot" style="background:var(--ember)"></span>1 missing email</span>
-      </div>
-    </div>
-    <div>
-      <div class="eyebrow">Today · Tuesday</div>
-      <h3 style="font-family:var(--display);font-size:28px;letter-spacing:-.03em;margin:6px 0 18px">Good morning, <span class="serif">Asha.</span></h3>
-      <div style="background:var(--ink);color:var(--paper);border-radius:20px;padding:20px 22px;margin-bottom:14px">
-        <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-family:var(--display);font-size:18px">3 replies to answer</b><span class="chip ember">New</span></div>
-        <p style="color:#CFCBC0;font-size:14px;margin-top:8px">Priya (Acme) said yes to a call. A suggested reply is ready.</p>
-        <span class="btn signal sm" style="margin-top:14px">Open replies →</span>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
-        <div class="kpi"><small>Follow-ups going out today</small><b>7</b></div>
-        <div class="kpi"><small>Drafts waiting for you</small><b>12</b></div>
-      </div>
-    </div>
-  </div>
-</section>
-</body>
+    </section>
+  </body>
 </html>

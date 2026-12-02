@@ -1,26 +1,31 @@
 # LeadX
 
-An outreach copilot for job seekers. LeadX turns "I want a job at X" into a ranked list of the
-right people, verified contact details, personal messages, and a managed follow-up pipeline.
+**Cold emails that sound like you.** Upload your list, write once, and LeadX sends personal emails
+from your own Gmail, with polite follow-ups that stop the moment someone replies. For anyone who
+reaches out to people they don't know yet: finding clients, a job, partners, investors, guests.
 
-**Core flow:** target → discover people → enrich (email + research) → write → send → follow up →
-track → learn.
-
-Build progress is tracked in [TASKS.md](./TASKS.md).
+Build progress is tracked in [TASKS.md](./TASKS.md); the current design is in
+[docs/superpowers/specs](./docs/superpowers/specs/) and the brand in [docs/brand](./docs/brand/).
 
 ## What it does
 
-- **Onboarding:** upload a resume, shape a 2-line story, pick a writing tone.
-- **Targets:** paste a job posting link or name a company; LeadX pulls out the role and team.
-- **People:** a ranked shortlist (recruiters, hiring managers, peers) with the reason to reach
-  out and shared "connection angles".
-- **Contact and research:** email lookup and verification, plus a short research brief.
-- **Writer:** three drafts per person, inline edits, and a quality check (length, one ask,
-  no invented facts). LinkedIn notes are copy-only.
-- **Send:** from your own Gmail, after you review every first email, under a daily limit.
-- **Follow up:** day 3 and day 7 follow-ups that stop when someone replies; replies are sorted
-  and come with a suggested response.
-- **Track:** a pipeline board, an insights page, and CSV export.
+1. **Set up:** three questions: what you want, who you are, how you sound.
+2. **Campaign:** a goal, one ask (e.g. "a 15-minute call"), and a starter email for that goal.
+3. **People:** upload a CSV or Excel sheet (columns matched automatically; bad addresses,
+   duplicates and never-email addresses skipped with a reason), add people by hand, or try it
+   with sample people.
+4. **Write:** one email with blanks like `{first_name}` or `{company|your team}` (free, instant),
+   or AI-personalised per person. Live preview and quality checks (length, one ask, opt-out line,
+   no invented numbers, no empty blanks).
+5. **Review and send:** approve in a batch, then send from your Gmail. Today's allowance (default
+   20, max 40) goes out a few minutes apart; the rest on the next weekday mornings.
+6. **Follow up:** day 3 and day 7, from editable templates; any reply, bounce or unsubscribe stops
+   them.
+7. **Replies:** sorted (interested, pointed elsewhere, not now, not interested, unsubscribe) with a
+   suggested answer; unsubscribes go on a permanent never-email list.
+8. **Results:** sent, replies, reply rate and meetings per campaign, plus spreadsheet export.
+
+Works without AI (template mode) and without Gmail (sample people, simulated sends).
 
 ## Going live
 
@@ -39,8 +44,7 @@ pnpm dev
 ```
 
 Open http://localhost:3000. LeadX needs a Supabase project to sign in (see
-[docs/SETUP.md](./docs/SETUP.md)); every other service falls back to clearly labelled sample data
-until its key is set.
+[docs/SETUP.md](./docs/SETUP.md)). Gmail is needed for real sends and AI is optional.
 
 ## Scripts
 
@@ -56,8 +60,8 @@ until its key is set.
 ## Stack
 
 Next.js 16 (App Router, Cache Components) · TypeScript strict · Tailwind v4 · shadcn/ui ·
-Supabase (Postgres, Auth, Storage, RLS) · Anthropic Claude API · Gmail API · Inngest · Zod ·
-React Hook Form · TanStack Query · Vitest.
+Supabase (Postgres, Auth, RLS) · Anthropic Claude API (optional, Haiku 5.5 by default) · Gmail API ·
+Inngest · Zod · Papa Parse and read-excel-file · Vitest.
 
 ## Project structure
 
@@ -66,37 +70,39 @@ src/
   app/
     (marketing)/        Landing page
     (auth)/login/       Sign in
-    (app)/              Signed-in screens: today, targets, inbox, pipeline, insights, settings
-    api/                Gmail OAuth, background jobs (Inngest + cron), CSV export
-  components/ui/        shadcn/ui primitives
-  components/           Shared app components
+    (app)/              Signed-in screens: today, campaigns (people, write, review, results),
+                        replies, results, settings, onboarding
+    api/                Gmail OAuth, background jobs (Inngest + cron), spreadsheet export
+  components/           campaigns/, replies/, setup/, today/, marketing/, app-shell/, ui/
   lib/
-    ai/prompts/         Versioned prompt functions
-    ai/schemas/         Zod schemas for AI outputs
-    providers/          people, email, research: interface + mock + registry in each
-    discovery/ enrichment/ writer/ sending/ sequences/ replies/ insights/ export/
-    supabase/ gmail/ inngest/ crypto/ usage/ validation/ actions/
-    env.ts              Validated environment variables
+    campaigns/goals.ts  Goal presets and starter emails
+    contacts/sheet.ts   Spreadsheet reading, column matching, contact checks
+    templates/          {placeholder} filling
+    ai/prompts/         Versioned prompts (campaign email, reply sorting) + Zod schemas
+    sending/            Send gate client, batch send planner
+    sequences/          Follow-up scheduling and the due-email sender
+    replies/            Gmail reply sync and handling
+    writer/             Writing rules and quality checks
+    actions/ data/      Server actions and data loaders per screen
+    supabase/ gmail/ inngest/ crypto/ usage/ validation/ env.ts
 supabase/migrations/    SQL migrations
-tests/                  Unit tests
+tests/                  Unit and database tests
 ```
 
 ## Architecture rules
 
-- Provider calls are server-side only, behind interfaces in `src/lib/providers/*`, so vendors are
-  swappable. Each interface ships with a mock adapter.
-- AI prompts live in `src/lib/ai/prompts/*` as versioned definitions, and every call goes through
-  `runPrompt` (`src/lib/ai/run.ts`): schema-constrained output validated with Zod, friendly errors,
-  a server-side fallback model if a request is declined, and usage recorded per user. Without an
-  API key each prompt returns its own labelled sample output.
-- Research briefs and enrichment results are cached to save API credits.
-- API usage is recorded per user, ready for credits and billing later, and real AI calls are
-  capped per user per day (`AI_DAILY_CALL_LIMIT`).
-- OAuth tokens are encrypted at rest.
-- The daily send cap, opt-out, and "never email again" rules are enforced on the server and
-  covered by tests.
-- Every first email is reviewed by the user before it is sent.
-- LinkedIn messages are copy-to-clipboard only. No LinkedIn scraping or automation, ever.
+- Every email is approved by the user before it can be queued; the database refuses anything else.
+- One database function (`claim_send_slot`) checks every send: approval, the daily cap (default 20,
+  hard maximum 40, per day in the user's timezone), the never-email list, bounced or unsubscribed
+  contacts, and sample data. It is covered by database tests.
+- AI is optional. Prompts live in `src/lib/ai/prompts/*` as versioned definitions, and every call
+  goes through `runPrompt` (`src/lib/ai/run.ts`): schema-constrained output validated with Zod,
+  friendly errors, usage recorded per user and capped per day (`AI_DAILY_CALL_LIMIT`). Without a
+  key each prompt returns its own labelled sample output.
+- Templates never send an empty blank: a `{field}` with no value and no fallback blocks that
+  email until the user fixes it.
+- OAuth tokens are encrypted at rest. Row Level Security on every table.
+- No LinkedIn scraping or automation, ever.
 
 ## Adding shadcn/ui components
 

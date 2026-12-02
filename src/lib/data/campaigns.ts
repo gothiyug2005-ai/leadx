@@ -142,7 +142,7 @@ export const getFirstEmails = cache(async (campaignId: string) => {
   const { data } = await supabase
     .from("messages")
     .select(
-      "id, subject, body, status, approved_at, scheduled_at, sent_at, quality, missing_fields, is_sample, error, contact:contacts(id, email, first_name, last_name, company, role, status)",
+      "id, subject, body, status, approved_at, scheduled_at, sent_at, quality, missing_fields, is_sample, error, gmail_thread_id, contact:contacts(id, email, first_name, last_name, company, role, status)",
     )
     .eq("campaign_id", campaignId)
     .eq("type", "initial")
@@ -153,3 +153,16 @@ export const getFirstEmails = cache(async (campaignId: string) => {
 });
 
 export type FirstEmail = Awaited<ReturnType<typeof getFirstEmails>>[number];
+
+/** LeadX conversation ids for the given Gmail thread ids. */
+export async function getThreadIds(
+  gmailThreadIds: string[],
+): Promise<Map<string, string>> {
+  if (!gmailThreadIds.length) return new Map();
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("threads")
+    .select("id, gmail_thread_id")
+    .in("gmail_thread_id", gmailThreadIds);
+  return new Map((data ?? []).map((row) => [row.gmail_thread_id, row.id]));
+}

@@ -350,6 +350,8 @@ export interface SendSummary {
   today: number;
   later: number;
   simulated: boolean;
+  /** Real contacts left waiting because Gmail is not connected. */
+  waitingForGmail: number;
   firstError: string | null;
 }
 
@@ -357,6 +359,9 @@ export interface SendSummary {
  * Send every approved draft in the campaign. Today's allowance goes out now,
  * a few minutes apart; the rest is scheduled for the next weekday mornings.
  * The first email is sent straight away so the user sees it work.
+ * Without Gmail, only sample contacts can be emailed: those sends are
+ * simulated all at once, and real contacts stay approved until Gmail is
+ * connected.
  */
 export async function sendApproved(
   campaignId: unknown,
@@ -373,14 +378,20 @@ export async function sendApproved(
       .eq("status", "draft")
       .not("approved_at", "is", null)
       .order("created_at");
-    const ready = (approved ?? []).filter((draft) => !hasErrors(draft.quality));
-    if (!ready.length) return fail("Approve at least one email first.");
+    const approvedOk = (approved ?? []).filter(
+      (draft) => !hasErrors(draft.quality),
+    );
+    if (!approvedOk.length) return fail("Approve at least one email first.");
 
     const provider = await getMailProvider(user.id);
     const simulated = provider.name === "mock";
-    if (simulated && ready.some((draft) => !draft.contact?.is_sample))
+    const ready = simulated
+      ? approvedOk.filter((draft) => draft.contact?.is_sample)
+      : approvedOk;
+    const waitingForGmail = approvedOk.length - ready.length;
+    if (!ready.length)
       return fail(
-        "Connect Gmail in Settings to send real emails. Sample people can be sent to without it.",
+        "Connect Gmail in Settings to send these emails. Until then, only sample people can be emailed (simulated).",
       );
 
     const [profile, { data: allowance }] = await Promise.all([
@@ -408,16 +419,21 @@ export async function sendApproved(
 
     let sentNow = 0;
     let firstError: string | null = null;
-    const first = plan[0];
-    if (first && first.at.getTime() <= now.getTime()) {
+    // Real email: send the first now, the scheduler spaces out the rest.
+    // Simulated email: nothing real goes out, so all of today's go at once.
+    const immediate = plan.filter((item) =>
+      simulated
+        ? item.at.getTime() < now.getTime() + 24 * 3_600_000
+        : item === plan[0] && item.at.getTime() <= now.getTime(),
+    );
+    for (const item of immediate) {
       try {
-        await deliverMessage(user.id, first.id, { provider });
-        sentNow = 1;
+        await deliverMessage(user.id, item.id, { provider });
+        sentNow += 1;
       } catch (error) {
-        firstError =
-          error instanceof SendError
-            ? error.message
-            : "The first email failed.";
+        firstError ??=
+          error instanceof SendError ? error.message : "An email failed.";
+        if (!simulated) break;
       }
     }
     const today = plan.filter(
@@ -430,6 +446,7 @@ export async function sendApproved(
       today: Math.min(today, remaining),
       later: plan.length - Math.min(today, remaining),
       simulated,
+      waitingForGmail,
       firstError,
     });
   } catch (error) {
