@@ -16,8 +16,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-1 flex-col md:flex-row">
       {/* Desktop sidebar */}
-      <aside className="bg-muted/30 sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 border-r px-3 py-5 md:flex">
-        <Link href="/today" className="px-3">
+      <aside className="bg-sidebar text-sidebar-foreground sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 px-3 py-6 md:flex">
+        <Link href="/today" className="px-3 text-[#F6F4EE]">
           <Brand />
         </Link>
         <Suspense fallback={<SidebarNavList pathname={null} />}>
@@ -38,7 +38,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       {/* Phone header */}
       <header className="bg-background/95 sticky top-0 z-30 flex items-center justify-between border-b px-4 py-3 backdrop-blur md:hidden">
         <Link href="/today">
-          <Brand />
+          <Brand size="sm" />
         </Link>
         <Suspense fallback={<Skeleton className="size-8 rounded-full" />}>
           <UserMenu />
