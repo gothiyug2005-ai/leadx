@@ -17,6 +17,10 @@ const badgeVariants = cva(
           "border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         ghost: "[a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         link: "text-primary underline-offset-4 [a&]:hover:underline",
+        sent: "border-mint-strong bg-mint text-signal-ink",
+        replied: "border-ember/30 bg-ember-soft text-ember-ink",
+        draft: "border-border bg-card text-muted-foreground",
+        approved: "bg-primary text-primary-foreground",
       },
     },
     defaultVariants: {

@@ -25,3 +25,14 @@ describe("brand colours", () => {
     }
   });
 });
+
+describe("buttons and chips", () => {
+  it("offer the brand variants", async () => {
+    const { buttonVariants } = await import("@/components/ui/button");
+    const { badgeVariants } = await import("@/components/ui/badge");
+    expect(buttonVariants({ variant: "signal" })).toContain("bg-signal");
+    expect(buttonVariants({})).toContain("rounded-full");
+    expect(badgeVariants({ variant: "replied" })).toContain("text-ember-ink");
+    expect(badgeVariants({ variant: "sent" })).toContain("text-signal-ink");
+  });
+});
