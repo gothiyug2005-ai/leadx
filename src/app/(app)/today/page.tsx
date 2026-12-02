@@ -3,15 +3,16 @@ import { CircleAlert } from "lucide-react";
 import { Suspense } from "react";
 
 import {
-  FollowUpsSection,
+  CampaignsSection,
   GettingStarted,
+  OutgoingSection,
   RepliesSection,
-  ToContactSection,
 } from "@/components/today/sections";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth";
 import { formatLongDate, greetingForHour } from "@/lib/dates";
+import { getGmailStatus } from "@/lib/data/gmail";
 import { getTodayData } from "@/lib/data/today";
 
 export const metadata: Metadata = { title: "Today" };
@@ -26,14 +27,13 @@ export default function TodayPage() {
 
 async function Today() {
   await requireUser();
-  const data = await getTodayData();
+  const [data, gmail] = await Promise.all([getTodayData(), getGmailStatus()]);
   if (!data) return <TodaySkeleton />;
+  const gmailConnected = gmail?.connection?.status === "connected";
 
   const firstName = data.profile.full_name?.split(" ")[0];
-  const isFirstRun =
-    data.activeTargets === 0 || !data.profile.onboarding_completed_at;
   const hasWork =
-    data.replies.length + data.followUps.length + data.toContact.length > 0;
+    data.replies.length + data.goingOut.length + data.draftsByCampaign.size > 0;
 
   return (
     <div className="flex flex-col gap-8">
@@ -41,14 +41,21 @@ async function Today() {
         <p className="text-muted-foreground text-sm">
           {formatLongDate(data.now, data.timeZone)}
         </p>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+        <h1 className="text-3xl font-bold sm:text-4xl">
           {greetingForHour(data.day.hour)}
-          {firstName ? `, ${firstName}` : ""}
+          {firstName ? (
+            <>
+              ,{" "}
+              <span className="text-signal-ink font-serif font-normal italic">
+                {firstName}.
+              </span>
+            </>
+          ) : null}
         </h1>
         <p className="text-muted-foreground">
           {hasWork
             ? "Here is what needs you today."
-            : "You are all caught up. Here is how to line up your next conversations."}
+            : "You are all caught up. Start a campaign to line up new conversations."}
         </p>
       </header>
 
@@ -62,11 +69,10 @@ async function Today() {
         </Alert>
       ) : null}
 
-      {isFirstRun ? <GettingStarted data={data} /> : null}
-
+      <GettingStarted data={data} gmailConnected={gmailConnected} />
       <RepliesSection data={data} />
-      <FollowUpsSection data={data} />
-      <ToContactSection data={data} />
+      <OutgoingSection data={data} />
+      <CampaignsSection data={data} />
     </div>
   );
 }

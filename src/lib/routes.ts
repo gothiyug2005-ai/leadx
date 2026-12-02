@@ -1,13 +1,11 @@
 /** Paths that require a signed-in user. Everything under these prefixes is protected. */
 export const PROTECTED_PREFIXES = [
   "/today",
-  "/targets",
-  "/inbox",
-  "/pipeline",
-  "/insights",
+  "/campaigns",
+  "/replies",
+  "/results",
   "/settings",
   "/onboarding",
-  "/people",
 ] as const;
 
 export const DEFAULT_SIGNED_IN_PATH = "/today";

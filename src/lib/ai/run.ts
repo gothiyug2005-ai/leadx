@@ -10,6 +10,11 @@ import { getAnthropic, getDefaultModel } from "./client";
 import { AiError } from "./errors";
 import type { PromptDefinition } from "./prompts/types";
 
+/** Claude Haiku has no server-side refusal fallback; the other current models do. */
+export function supportsServerFallback(model: string): boolean {
+  return !model.includes("haiku");
+}
+
 export interface RunResult<TOutput> {
   output: TOutput;
   /** True when this came from the sample generator, not from Claude. */
@@ -78,9 +83,14 @@ export async function runPrompt<TInput, TOutput>(
         effort: prompt.effort,
         format: betaZodOutputFormat(prompt.outputSchema),
       },
-      // If a safety classifier declines, the API retries on a fallback model in the same call.
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
+      // If a safety classifier declines, the API retries on a fallback model in
+      // the same call. Haiku has no server-side fallback, so it is sent only for others.
+      ...(supportsServerFallback(model)
+        ? {
+            betas: ["server-side-fallback-2026-07-01"],
+            fallbacks: "default" as const,
+          }
+        : {}),
     });
   } catch (error) {
     throw toAiError(error);

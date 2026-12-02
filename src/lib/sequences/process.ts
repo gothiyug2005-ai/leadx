@@ -5,7 +5,7 @@ import { SendError, deliverMessage } from "@/lib/sending/send";
 import { createServiceClient } from "@/lib/supabase/server";
 
 import { stopSequence } from "./start";
-import { inferTimeZone, scheduleSendTime, spacingMinutes } from "./timing";
+import { scheduleSendTime, spacingMinutes } from "./timing";
 
 export interface ProcessSummary {
   sent: number;
@@ -17,10 +17,9 @@ export interface ProcessSummary {
 const PERMANENT_REFUSALS = new Set([
   "suppressed",
   "do_not_contact",
-  "invalid_email",
   "missing_email",
   "sample_data",
-  "unverified_email",
+  "contact_not_found",
 ]);
 
 /**
@@ -43,10 +42,9 @@ export async function processDueMessages(
   const { data: due } = await service
     .from("messages")
     .select(
-      "id, user_id, person_id, sequence_id, scheduled_at, sequence:sequences(status), person:people(is_sample, location, timezone)",
+      "id, user_id, contact_id, sequence_id, scheduled_at, sequence:sequences(status), contact:contacts(is_sample)",
     )
     .eq("status", "scheduled")
-    .eq("channel", "email")
     .lte("scheduled_at", now.toISOString())
     .order("scheduled_at", { ascending: true })
     .limit(500);
@@ -73,7 +71,7 @@ export async function processDueMessages(
     }
 
     const provider = await getMailProvider(userId);
-    if (provider.name === "mock" && !next.person?.is_sample) {
+    if (provider.name === "mock" && !next.contact?.is_sample) {
       // Gmail was disconnected: wait for the user to reconnect rather than pretend to send.
       await service
         .from("messages")
@@ -94,9 +92,7 @@ export async function processDueMessages(
           .select("timezone")
           .eq("id", userId)
           .single();
-        const timeZone =
-          next.person?.timezone ??
-          inferTimeZone(next.person?.location, profile?.timezone ?? "UTC");
+        const timeZone = profile?.timezone ?? "UTC";
         await service
           .from("messages")
           .update({

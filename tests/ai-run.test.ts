@@ -87,6 +87,24 @@ describe("runPrompt", () => {
     expect((request.output_config as { effort: string }).effort).toBe("low");
   });
 
+  it("never sends the fallback option to Haiku, which does not support it", async () => {
+    const { client, parse } = fakeClient({
+      stop_reason: "end_turn",
+      parsed_output: { greeting: "Hi" },
+      model: "claude-haiku-5-5",
+      usage,
+    });
+    await runPrompt(
+      prompt,
+      { name: "Priya" },
+      { userId: "u1", client, model: "claude-haiku-5-5" },
+    );
+    const request = parse.mock.calls[0]![0] as Record<string, unknown>;
+    expect(request.model).toBe("claude-haiku-5-5");
+    expect(request).not.toHaveProperty("fallbacks");
+    expect(request).not.toHaveProperty("betas");
+  });
+
   it("reports a refusal instead of returning content", async () => {
     const { client } = fakeClient({
       stop_reason: "refusal",

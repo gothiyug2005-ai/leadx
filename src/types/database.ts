@@ -55,51 +55,126 @@ export type Database = {
         };
         Relationships: [];
       };
-      companies: {
+      campaigns: {
         Row: {
+          ask: string;
+          body_template: string | null;
           created_at: string;
-          description: string | null;
-          domain: string | null;
+          follow_up_1_template: string | null;
+          follow_up_2_template: string | null;
+          follow_ups_enabled: boolean;
+          goal: string;
           id: string;
-          industry: string | null;
-          linkedin_url: string | null;
-          location: string | null;
           name: string;
-          size: string | null;
+          status: string;
+          subject_template: string | null;
           updated_at: string;
           user_id: string;
-          website: string | null;
+          write_mode: string;
         };
         ComputedFields: never;
         Insert: {
+          ask: string;
+          body_template?: string | null;
           created_at?: string;
-          description?: string | null;
-          domain?: string | null;
+          follow_up_1_template?: string | null;
+          follow_up_2_template?: string | null;
+          follow_ups_enabled?: boolean;
+          goal: string;
           id?: string;
-          industry?: string | null;
-          linkedin_url?: string | null;
-          location?: string | null;
           name: string;
-          size?: string | null;
+          status?: string;
+          subject_template?: string | null;
           updated_at?: string;
           user_id?: string;
-          website?: string | null;
+          write_mode?: string;
         };
         Update: {
+          ask?: string;
+          body_template?: string | null;
           created_at?: string;
-          description?: string | null;
-          domain?: string | null;
+          follow_up_1_template?: string | null;
+          follow_up_2_template?: string | null;
+          follow_ups_enabled?: boolean;
+          goal?: string;
           id?: string;
-          industry?: string | null;
-          linkedin_url?: string | null;
-          location?: string | null;
           name?: string;
-          size?: string | null;
+          status?: string;
+          subject_template?: string | null;
           updated_at?: string;
           user_id?: string;
-          website?: string | null;
+          write_mode?: string;
         };
         Relationships: [];
+      };
+      contacts: {
+        Row: {
+          campaign_id: string;
+          company: string | null;
+          created_at: string;
+          custom_fields: NonNullable<Json>;
+          do_not_contact: boolean;
+          email: string;
+          first_name: string | null;
+          id: string;
+          is_sample: boolean;
+          last_name: string | null;
+          note: string | null;
+          role: string | null;
+          source: string;
+          status: string;
+          status_changed_at: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          campaign_id: string;
+          company?: string | null;
+          created_at?: string;
+          custom_fields?: NonNullable<Json>;
+          do_not_contact?: boolean;
+          email: string;
+          first_name?: string | null;
+          id?: string;
+          is_sample?: boolean;
+          last_name?: string | null;
+          note?: string | null;
+          role?: string | null;
+          source?: string;
+          status?: string;
+          status_changed_at?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          campaign_id?: string;
+          company?: string | null;
+          created_at?: string;
+          custom_fields?: NonNullable<Json>;
+          do_not_contact?: boolean;
+          email?: string;
+          first_name?: string | null;
+          id?: string;
+          is_sample?: boolean;
+          last_name?: string | null;
+          note?: string | null;
+          role?: string | null;
+          source?: string;
+          status?: string;
+          status_changed_at?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "contacts_campaign_id_user_id_fkey";
+            columns: ["campaign_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "campaigns";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
       };
       gmail_connections: {
         Row: {
@@ -171,21 +246,62 @@ export type Database = {
           },
         ];
       };
+      imports: {
+        Row: {
+          campaign_id: string;
+          created_at: string;
+          file_name: string | null;
+          id: string;
+          imported: number;
+          skipped: NonNullable<Json>;
+          total_rows: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          campaign_id: string;
+          created_at?: string;
+          file_name?: string | null;
+          id?: string;
+          imported?: number;
+          skipped?: NonNullable<Json>;
+          total_rows?: number;
+          user_id?: string;
+        };
+        Update: {
+          campaign_id?: string;
+          created_at?: string;
+          file_name?: string | null;
+          id?: string;
+          imported?: number;
+          skipped?: NonNullable<Json>;
+          total_rows?: number;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "imports_campaign_id_user_id_fkey";
+            columns: ["campaign_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "campaigns";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
       messages: {
         Row: {
-          angle: string | null;
           approved_at: string | null;
           body: string;
-          channel: string;
+          campaign_id: string;
+          contact_id: string;
           created_at: string;
           error: string | null;
           gmail_message_id: string | null;
           gmail_thread_id: string | null;
           id: string;
           is_sample: boolean;
-          is_selected: boolean;
+          missing_fields: string[];
           model: string | null;
-          person_id: string;
           prompt_id: string | null;
           prompt_version: number | null;
           quality: Json | null;
@@ -196,27 +312,24 @@ export type Database = {
           sequence_step: number;
           status: string;
           subject: string | null;
-          target_id: string;
           type: string;
           updated_at: string;
           user_id: string;
-          variant_group: string | null;
         };
         ComputedFields: never;
         Insert: {
-          angle?: string | null;
           approved_at?: string | null;
           body?: string;
-          channel: string;
+          campaign_id: string;
+          contact_id: string;
           created_at?: string;
           error?: string | null;
           gmail_message_id?: string | null;
           gmail_thread_id?: string | null;
           id?: string;
           is_sample?: boolean;
-          is_selected?: boolean;
+          missing_fields?: string[];
           model?: string | null;
-          person_id: string;
           prompt_id?: string | null;
           prompt_version?: number | null;
           quality?: Json | null;
@@ -227,26 +340,23 @@ export type Database = {
           sequence_step?: number;
           status?: string;
           subject?: string | null;
-          target_id: string;
           type: string;
           updated_at?: string;
           user_id?: string;
-          variant_group?: string | null;
         };
         Update: {
-          angle?: string | null;
           approved_at?: string | null;
           body?: string;
-          channel?: string;
+          campaign_id?: string;
+          contact_id?: string;
           created_at?: string;
           error?: string | null;
           gmail_message_id?: string | null;
           gmail_thread_id?: string | null;
           id?: string;
           is_sample?: boolean;
-          is_selected?: boolean;
+          missing_fields?: string[];
           model?: string | null;
-          person_id?: string;
           prompt_id?: string | null;
           prompt_version?: number | null;
           quality?: Json | null;
@@ -257,18 +367,23 @@ export type Database = {
           sequence_step?: number;
           status?: string;
           subject?: string | null;
-          target_id?: string;
           type?: string;
           updated_at?: string;
           user_id?: string;
-          variant_group?: string | null;
         };
         Relationships: [
           {
-            foreignKeyName: "messages_person_id_user_id_fkey";
-            columns: ["person_id", "user_id"];
+            foreignKeyName: "messages_campaign_id_user_id_fkey";
+            columns: ["campaign_id", "user_id"];
             isOneToOne: false;
-            referencedRelation: "people";
+            referencedRelation: "campaigns";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "messages_contact_id_user_id_fkey";
+            columns: ["contact_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "contacts";
             referencedColumns: ["id", "user_id"];
           },
           {
@@ -278,313 +393,75 @@ export type Database = {
             referencedRelation: "sequences";
             referencedColumns: ["id", "user_id"];
           },
-          {
-            foreignKeyName: "messages_target_id_user_id_fkey";
-            columns: ["target_id", "user_id"];
-            isOneToOne: false;
-            referencedRelation: "targets";
-            referencedColumns: ["id", "user_id"];
-          },
-        ];
-      };
-      people: {
-        Row: {
-          company_id: string;
-          connection_angles: NonNullable<Json>;
-          created_at: string;
-          do_not_contact: boolean;
-          email: string | null;
-          email_checked_at: string | null;
-          email_confidence: number | null;
-          email_risk_accepted_at: string | null;
-          email_source: string | null;
-          email_status: string;
-          enrichment_error: string | null;
-          enrichment_status: string;
-          first_name: string | null;
-          full_name: string;
-          id: string;
-          is_recommended: boolean;
-          is_sample: boolean;
-          last_name: string | null;
-          linkedin_url: string | null;
-          location: string | null;
-          notes: string | null;
-          provider_person_id: string | null;
-          relevance_reason: string | null;
-          relevance_score: number | null;
-          role_type: string | null;
-          source: string;
-          stage: string;
-          stage_changed_at: string;
-          target_id: string;
-          timezone: string | null;
-          title: string | null;
-          updated_at: string;
-          user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          company_id: string;
-          connection_angles?: NonNullable<Json>;
-          created_at?: string;
-          do_not_contact?: boolean;
-          email?: string | null;
-          email_checked_at?: string | null;
-          email_confidence?: number | null;
-          email_risk_accepted_at?: string | null;
-          email_source?: string | null;
-          email_status?: string;
-          enrichment_error?: string | null;
-          enrichment_status?: string;
-          first_name?: string | null;
-          full_name: string;
-          id?: string;
-          is_recommended?: boolean;
-          is_sample?: boolean;
-          last_name?: string | null;
-          linkedin_url?: string | null;
-          location?: string | null;
-          notes?: string | null;
-          provider_person_id?: string | null;
-          relevance_reason?: string | null;
-          relevance_score?: number | null;
-          role_type?: string | null;
-          source?: string;
-          stage?: string;
-          stage_changed_at?: string;
-          target_id: string;
-          timezone?: string | null;
-          title?: string | null;
-          updated_at?: string;
-          user_id?: string;
-        };
-        Update: {
-          company_id?: string;
-          connection_angles?: NonNullable<Json>;
-          created_at?: string;
-          do_not_contact?: boolean;
-          email?: string | null;
-          email_checked_at?: string | null;
-          email_confidence?: number | null;
-          email_risk_accepted_at?: string | null;
-          email_source?: string | null;
-          email_status?: string;
-          enrichment_error?: string | null;
-          enrichment_status?: string;
-          first_name?: string | null;
-          full_name?: string;
-          id?: string;
-          is_recommended?: boolean;
-          is_sample?: boolean;
-          last_name?: string | null;
-          linkedin_url?: string | null;
-          location?: string | null;
-          notes?: string | null;
-          provider_person_id?: string | null;
-          relevance_reason?: string | null;
-          relevance_score?: number | null;
-          role_type?: string | null;
-          source?: string;
-          stage?: string;
-          stage_changed_at?: string;
-          target_id?: string;
-          timezone?: string | null;
-          title?: string | null;
-          updated_at?: string;
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "people_company_id_user_id_fkey";
-            columns: ["company_id", "user_id"];
-            isOneToOne: false;
-            referencedRelation: "companies";
-            referencedColumns: ["id", "user_id"];
-          },
-          {
-            foreignKeyName: "people_target_id_user_id_fkey";
-            columns: ["target_id", "user_id"];
-            isOneToOne: false;
-            referencedRelation: "targets";
-            referencedColumns: ["id", "user_id"];
-          },
         ];
       };
       profiles: {
         Row: {
+          about: string | null;
           avatar_url: string | null;
           created_at: string;
           daily_send_cap: number;
           email: string | null;
           full_name: string | null;
-          headline: string | null;
+          goal: string | null;
           id: string;
+          link: string | null;
           location: string | null;
+          offer: string | null;
           onboarding_completed_at: string | null;
-          positioning_statement: string | null;
-          preferences: NonNullable<Json>;
-          resume_file_name: string | null;
-          resume_parsed: Json | null;
-          resume_parsed_at: string | null;
-          resume_path: string | null;
-          story_answers: NonNullable<Json>;
-          target_roles: string[];
+          proof_points: string[];
           timezone: string;
           tone: string;
           updated_at: string;
-          writing_sample: string | null;
         };
         ComputedFields: never;
         Insert: {
+          about?: string | null;
           avatar_url?: string | null;
           created_at?: string;
           daily_send_cap?: number;
           email?: string | null;
           full_name?: string | null;
-          headline?: string | null;
+          goal?: string | null;
           id: string;
+          link?: string | null;
           location?: string | null;
+          offer?: string | null;
           onboarding_completed_at?: string | null;
-          positioning_statement?: string | null;
-          preferences?: NonNullable<Json>;
-          resume_file_name?: string | null;
-          resume_parsed?: Json | null;
-          resume_parsed_at?: string | null;
-          resume_path?: string | null;
-          story_answers?: NonNullable<Json>;
-          target_roles?: string[];
+          proof_points?: string[];
           timezone?: string;
           tone?: string;
           updated_at?: string;
-          writing_sample?: string | null;
         };
         Update: {
+          about?: string | null;
           avatar_url?: string | null;
           created_at?: string;
           daily_send_cap?: number;
           email?: string | null;
           full_name?: string | null;
-          headline?: string | null;
+          goal?: string | null;
           id?: string;
+          link?: string | null;
           location?: string | null;
+          offer?: string | null;
           onboarding_completed_at?: string | null;
-          positioning_statement?: string | null;
-          preferences?: NonNullable<Json>;
-          resume_file_name?: string | null;
-          resume_parsed?: Json | null;
-          resume_parsed_at?: string | null;
-          resume_path?: string | null;
-          story_answers?: NonNullable<Json>;
-          target_roles?: string[];
+          proof_points?: string[];
           timezone?: string;
           tone?: string;
           updated_at?: string;
-          writing_sample?: string | null;
         };
         Relationships: [];
-      };
-      provider_cache: {
-        Row: {
-          cache_key: string;
-          created_at: string;
-          expires_at: string;
-          operation: string;
-          payload: NonNullable<Json>;
-          provider: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          cache_key: string;
-          created_at?: string;
-          expires_at: string;
-          operation: string;
-          payload: NonNullable<Json>;
-          provider: string;
-        };
-        Update: {
-          cache_key?: string;
-          created_at?: string;
-          expires_at?: string;
-          operation?: string;
-          payload?: NonNullable<Json>;
-          provider?: string;
-        };
-        Relationships: [];
-      };
-      research_briefs: {
-        Row: {
-          company_id: string;
-          content: NonNullable<Json>;
-          created_at: string;
-          expires_at: string | null;
-          id: string;
-          is_sample: boolean;
-          model: string | null;
-          person_id: string | null;
-          prompt_id: string | null;
-          prompt_version: number | null;
-          scope: string;
-          sources: NonNullable<Json>;
-          user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          company_id: string;
-          content: NonNullable<Json>;
-          created_at?: string;
-          expires_at?: string | null;
-          id?: string;
-          is_sample?: boolean;
-          model?: string | null;
-          person_id?: string | null;
-          prompt_id?: string | null;
-          prompt_version?: number | null;
-          scope: string;
-          sources?: NonNullable<Json>;
-          user_id?: string;
-        };
-        Update: {
-          company_id?: string;
-          content?: NonNullable<Json>;
-          created_at?: string;
-          expires_at?: string | null;
-          id?: string;
-          is_sample?: boolean;
-          model?: string | null;
-          person_id?: string | null;
-          prompt_id?: string | null;
-          prompt_version?: number | null;
-          scope?: string;
-          sources?: NonNullable<Json>;
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "research_briefs_company_id_user_id_fkey";
-            columns: ["company_id", "user_id"];
-            isOneToOne: false;
-            referencedRelation: "companies";
-            referencedColumns: ["id", "user_id"];
-          },
-          {
-            foreignKeyName: "research_briefs_person_id_user_id_fkey";
-            columns: ["person_id", "user_id"];
-            isOneToOne: false;
-            referencedRelation: "people";
-            referencedColumns: ["id", "user_id"];
-          },
-        ];
       };
       send_events: {
         Row: {
+          contact_id: string | null;
           created_at: string;
           error: string | null;
           id: string;
           kind: string;
           local_day: string;
           message_id: string | null;
-          person_id: string | null;
           provider: string;
           status: string;
           to_email: string;
@@ -593,13 +470,13 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          contact_id?: string | null;
           created_at?: string;
           error?: string | null;
           id?: string;
           kind: string;
           local_day: string;
           message_id?: string | null;
-          person_id?: string | null;
           provider: string;
           status: string;
           to_email: string;
@@ -607,13 +484,13 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          contact_id?: string | null;
           created_at?: string;
           error?: string | null;
           id?: string;
           kind?: string;
           local_day?: string;
           message_id?: string | null;
-          person_id?: string | null;
           provider?: string;
           status?: string;
           to_email?: string;
@@ -622,78 +499,78 @@ export type Database = {
         };
         Relationships: [
           {
+            foreignKeyName: "send_events_contact_id_user_id_fkey";
+            columns: ["contact_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "contacts";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
             foreignKeyName: "send_events_message_id_user_id_fkey";
             columns: ["message_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "messages";
             referencedColumns: ["id", "user_id"];
           },
-          {
-            foreignKeyName: "send_events_person_id_user_id_fkey";
-            columns: ["person_id", "user_id"];
-            isOneToOne: false;
-            referencedRelation: "people";
-            referencedColumns: ["id", "user_id"];
-          },
         ];
       };
       sequences: {
         Row: {
+          campaign_id: string;
+          contact_id: string;
           created_at: string;
           follow_up_days: number[];
           gmail_thread_id: string | null;
           id: string;
-          person_id: string;
           started_at: string | null;
           status: string;
           stop_reason: string | null;
           stopped_at: string | null;
-          target_id: string;
           updated_at: string;
           user_id: string;
         };
         ComputedFields: never;
         Insert: {
+          campaign_id: string;
+          contact_id: string;
           created_at?: string;
           follow_up_days?: number[];
           gmail_thread_id?: string | null;
           id?: string;
-          person_id: string;
           started_at?: string | null;
           status?: string;
           stop_reason?: string | null;
           stopped_at?: string | null;
-          target_id: string;
           updated_at?: string;
           user_id?: string;
         };
         Update: {
+          campaign_id?: string;
+          contact_id?: string;
           created_at?: string;
           follow_up_days?: number[];
           gmail_thread_id?: string | null;
           id?: string;
-          person_id?: string;
           started_at?: string | null;
           status?: string;
           stop_reason?: string | null;
           stopped_at?: string | null;
-          target_id?: string;
           updated_at?: string;
           user_id?: string;
         };
         Relationships: [
           {
-            foreignKeyName: "sequences_person_id_user_id_fkey";
-            columns: ["person_id", "user_id"];
+            foreignKeyName: "sequences_campaign_id_user_id_fkey";
+            columns: ["campaign_id", "user_id"];
             isOneToOne: false;
-            referencedRelation: "people";
+            referencedRelation: "campaigns";
             referencedColumns: ["id", "user_id"];
           },
           {
-            foreignKeyName: "sequences_target_id_user_id_fkey";
-            columns: ["target_id", "user_id"];
+            foreignKeyName: "sequences_contact_id_user_id_fkey";
+            columns: ["contact_id", "user_id"];
             isOneToOne: false;
-            referencedRelation: "targets";
+            referencedRelation: "contacts";
             referencedColumns: ["id", "user_id"];
           },
         ];
@@ -725,81 +602,6 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [];
-      };
-      targets: {
-        Row: {
-          company_id: string;
-          created_at: string;
-          discovered_at: string | null;
-          discovery_error: string | null;
-          discovery_status: string;
-          id: string;
-          job_summary: string | null;
-          job_text: string | null;
-          job_url: string | null;
-          kind: string;
-          location: string | null;
-          must_have_skills: string[];
-          nice_to_have_skills: string[];
-          role_title: string | null;
-          seniority: string | null;
-          status: string;
-          team: string | null;
-          updated_at: string;
-          user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          company_id: string;
-          created_at?: string;
-          discovered_at?: string | null;
-          discovery_error?: string | null;
-          discovery_status?: string;
-          id?: string;
-          job_summary?: string | null;
-          job_text?: string | null;
-          job_url?: string | null;
-          kind: string;
-          location?: string | null;
-          must_have_skills?: string[];
-          nice_to_have_skills?: string[];
-          role_title?: string | null;
-          seniority?: string | null;
-          status?: string;
-          team?: string | null;
-          updated_at?: string;
-          user_id?: string;
-        };
-        Update: {
-          company_id?: string;
-          created_at?: string;
-          discovered_at?: string | null;
-          discovery_error?: string | null;
-          discovery_status?: string;
-          id?: string;
-          job_summary?: string | null;
-          job_text?: string | null;
-          job_url?: string | null;
-          kind?: string;
-          location?: string | null;
-          must_have_skills?: string[];
-          nice_to_have_skills?: string[];
-          role_title?: string | null;
-          seniority?: string | null;
-          status?: string;
-          team?: string | null;
-          updated_at?: string;
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "targets_company_id_user_id_fkey";
-            columns: ["company_id", "user_id"];
-            isOneToOne: false;
-            referencedRelation: "companies";
-            referencedColumns: ["id", "user_id"];
-          },
-        ];
       };
       thread_messages: {
         Row: {
@@ -876,6 +678,7 @@ export type Database = {
           classification: string | null;
           classification_reason: string | null;
           classified_at: string | null;
+          contact_id: string;
           created_at: string;
           gmail_thread_id: string;
           handled_at: string | null;
@@ -884,7 +687,6 @@ export type Database = {
           last_inbound_at: string | null;
           last_message_at: string | null;
           needs_attention: boolean;
-          person_id: string;
           sequence_id: string | null;
           snippet: string | null;
           subject: string | null;
@@ -897,6 +699,7 @@ export type Database = {
           classification?: string | null;
           classification_reason?: string | null;
           classified_at?: string | null;
+          contact_id: string;
           created_at?: string;
           gmail_thread_id: string;
           handled_at?: string | null;
@@ -905,7 +708,6 @@ export type Database = {
           last_inbound_at?: string | null;
           last_message_at?: string | null;
           needs_attention?: boolean;
-          person_id: string;
           sequence_id?: string | null;
           snippet?: string | null;
           subject?: string | null;
@@ -917,6 +719,7 @@ export type Database = {
           classification?: string | null;
           classification_reason?: string | null;
           classified_at?: string | null;
+          contact_id?: string;
           created_at?: string;
           gmail_thread_id?: string;
           handled_at?: string | null;
@@ -925,7 +728,6 @@ export type Database = {
           last_inbound_at?: string | null;
           last_message_at?: string | null;
           needs_attention?: boolean;
-          person_id?: string;
           sequence_id?: string | null;
           snippet?: string | null;
           subject?: string | null;
@@ -935,10 +737,10 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: "threads_person_id_user_id_fkey";
-            columns: ["person_id", "user_id"];
+            foreignKeyName: "threads_contact_id_user_id_fkey";
+            columns: ["contact_id", "user_id"];
             isOneToOne: false;
-            referencedRelation: "people";
+            referencedRelation: "contacts";
             referencedColumns: ["id", "user_id"];
           },
           {

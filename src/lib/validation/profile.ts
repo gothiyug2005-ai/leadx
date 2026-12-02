@@ -1,8 +1,8 @@
 import { z } from "zod";
 
+import { GOALS } from "@/lib/campaigns/goals";
 import { isValidTimeZone } from "@/lib/dates";
 
-const text = (max: number) => z.string().trim().max(max);
 const optionalText = (max: number) =>
   z
     .string()
@@ -11,79 +11,60 @@ const optionalText = (max: number) =>
     .transform((value) => (value === "" ? null : value))
     .nullable();
 
-const list = (maxItems: number, maxLength: number) =>
-  z
-    .array(z.string().trim().min(1).max(maxLength))
-    .max(maxItems)
-    .transform((items) => Array.from(new Set(items)));
-
-export const experienceFormSchema = z.object({
-  company: text(120).min(1, "Company is required"),
-  title: text(120).min(1, "Title is required"),
-  location: optionalText(120),
-  start: optionalText(40),
-  end: optionalText(40),
-  highlights: list(6, 300),
-});
-
-export const educationFormSchema = z.object({
-  school: text(160).min(1, "School is required"),
-  degree: optionalText(120),
-  field: optionalText(120),
-  end_year: optionalText(20),
-});
-
-export const profileFormSchema = z.object({
-  full_name: text(120).min(1, "Your name is required"),
-  headline: optionalText(160),
-  location: optionalText(120),
-  timezone: z.string().refine(isValidTimeZone, "Choose a valid timezone"),
-  target_roles: list(6, 80),
-  skills: list(40, 60),
-  summary: optionalText(1200),
-  experience: z.array(experienceFormSchema).max(12),
-  education: z.array(educationFormSchema).max(8),
-});
-
-export type ProfileFormValues = z.input<typeof profileFormSchema>;
-export type ProfileFormOutput = z.output<typeof profileFormSchema>;
-
-export const TONES = ["formal", "warm", "concise"] as const;
+export const TONES = ["warm", "concise", "formal"] as const;
 export type Tone = (typeof TONES)[number];
 
-export const toneFormSchema = z.object({
+export const TONE_LABELS: Record<Tone, { label: string; description: string }> =
+  {
+    warm: {
+      label: "Friendly",
+      description: "Warm and human, like a note from a person.",
+    },
+    concise: {
+      label: "Short",
+      description: "Direct and brief. Every sentence earns its place.",
+    },
+    formal: {
+      label: "Professional",
+      description: "Polite and polished, never stiff.",
+    },
+  };
+
+/** The three setup answers (plus optional extras) used to write every email. */
+export const setupSchema = z.object({
+  goal: z.enum(GOALS, "Choose what you want from cold email"),
+  full_name: z
+    .string()
+    .trim()
+    .min(1, "Your name is needed for the sign-off")
+    .max(120),
+  about: z
+    .string()
+    .trim()
+    .min(5, "Write a sentence about who you are")
+    .max(500),
+  offer: optionalText(300),
+  proof_points: z
+    .array(z.string().trim().max(200))
+    .transform((items) => Array.from(new Set(items.filter(Boolean))))
+    .pipe(z.array(z.string()).max(5, "Keep it to five achievements")),
+  link: optionalText(300).refine(
+    (value) => value === null || /^https?:\/\/\S+$/i.test(value),
+    "Links must start with http:// or https://",
+  ),
   tone: z.enum(TONES),
-  writing_sample: optionalText(3000),
+  timezone: z.string().refine(isValidTimeZone, "Choose a valid timezone"),
 });
 
-export const storyAnswersSchema = z
-  .array(
-    z.object({
-      id: text(60).min(1),
-      question: text(300).min(1),
-      answer: text(1000),
-    }),
-  )
-  .min(1)
-  .max(6)
-  .refine(
-    (answers) => answers.filter((entry) => entry.answer.length > 0).length >= 2,
-    "Answer at least two questions",
-  );
-
-export const positioningStatementSchema = text(400).min(
-  10,
-  "Write at least a short sentence",
-);
+export type SetupValues = z.input<typeof setupSchema>;
+export type SetupOutput = z.output<typeof setupSchema>;
 
 export const sendingLimitSchema = z.coerce.number().int().min(1).max(40);
 
-/** "React, TypeScript,  Node" -> ["React", "TypeScript", "Node"] */
+/** "a, b\nc" -> ["a", "b", "c"] */
 export function splitList(value: string): string[] {
   return value
     .split(/[,\n]/)
     .map((item) => item.trim())
     .filter(Boolean);
 }
-
-export const RESUME_MAX_BYTES = 5 * 1024 * 1024;

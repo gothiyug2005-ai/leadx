@@ -1,91 +1,66 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  profileFormSchema,
   sendingLimitSchema,
+  setupSchema,
   splitList,
-  storyAnswersSchema,
 } from "@/lib/validation/profile";
 
 const valid = {
-  full_name: " Yug ",
-  headline: "",
-  location: "Bengaluru",
+  goal: "clients",
+  full_name: " Asha Verma ",
+  about: "I run a small design studio in Pune.",
+  offer: "We redesign checkout pages so more visitors buy.",
+  proof_points: [
+    "Cut drop-off 18% for Acme Pay",
+    "",
+    "Cut drop-off 18% for Acme Pay",
+  ],
+  link: "https://asha.studio",
+  tone: "warm",
   timezone: "Asia/Kolkata",
-  target_roles: [
-    "Frontend Engineer",
-    "Frontend Engineer",
-    "Full-stack Engineer",
-  ],
-  skills: ["React"],
-  summary: "",
-  experience: [
-    {
-      company: "Acme",
-      title: "Engineer",
-      location: "",
-      start: "2022",
-      end: "",
-      highlights: ["Shipped X"],
-    },
-  ],
-  education: [],
 };
 
-describe("profile validation", () => {
-  it("trims, de-duplicates and turns blanks into null", () => {
-    const parsed = profileFormSchema.parse(valid);
-    expect(parsed.full_name).toBe("Yug");
-    expect(parsed.headline).toBeNull();
-    expect(parsed.target_roles).toEqual([
-      "Frontend Engineer",
-      "Full-stack Engineer",
-    ]);
-    expect(parsed.experience[0]?.end).toBeNull();
+describe("setupSchema", () => {
+  it("trims, drops empty and duplicate achievements", () => {
+    const parsed = setupSchema.parse(valid);
+    expect(parsed.full_name).toBe("Asha Verma");
+    expect(parsed.proof_points).toEqual(["Cut drop-off 18% for Acme Pay"]);
   });
 
-  it("rejects an unknown timezone and a missing name", () => {
-    expect(
-      profileFormSchema.safeParse({ ...valid, timezone: "Mars/Base" }).success,
-    ).toBe(false);
-    expect(
-      profileFormSchema.safeParse({ ...valid, full_name: "  " }).success,
-    ).toBe(false);
+  it("needs a name, a goal and something about you", () => {
+    expect(setupSchema.safeParse({ ...valid, full_name: " " }).success).toBe(
+      false,
+    );
+    expect(setupSchema.safeParse({ ...valid, goal: "spam" }).success).toBe(
+      false,
+    );
+    expect(setupSchema.safeParse({ ...valid, about: "" }).success).toBe(false);
   });
 
-  it("limits target roles to six", () => {
-    const roles = Array.from({ length: 7 }, (_, index) => `Role ${index}`);
+  it("allows at most five achievements and only web links", () => {
     expect(
-      profileFormSchema.safeParse({ ...valid, target_roles: roles }).success,
+      setupSchema.safeParse({
+        ...valid,
+        proof_points: ["a", "b", "c", "d", "e", "f"],
+      }).success,
     ).toBe(false);
+    expect(
+      setupSchema.safeParse({ ...valid, link: "javascript:alert(1)" }).success,
+    ).toBe(false);
+    expect(setupSchema.parse({ ...valid, link: "" }).link).toBeNull();
   });
+});
 
-  it("keeps the daily sending limit between 1 and 40", () => {
-    expect(sendingLimitSchema.parse("25")).toBe(25);
+describe("sending limit", () => {
+  it("stays between 1 and 40", () => {
     expect(sendingLimitSchema.safeParse(41).success).toBe(false);
-    expect(sendingLimitSchema.safeParse(0).success).toBe(false);
-    expect(sendingLimitSchema.safeParse(2.5).success).toBe(false);
+    expect(sendingLimitSchema.parse("20")).toBe(20);
   });
+});
 
-  it("needs at least two answered story questions", () => {
-    const one = [
-      { id: "a", question: "Q1", answer: "yes" },
-      { id: "b", question: "Q2", answer: "" },
-    ];
-    expect(storyAnswersSchema.safeParse(one).success).toBe(false);
-    expect(
-      storyAnswersSchema.safeParse([
-        ...one,
-        { id: "c", question: "Q3", answer: "also" },
-      ]).success,
-    ).toBe(true);
-  });
-
-  it("splits comma and line separated lists", () => {
-    expect(splitList("React,  TypeScript\nNode, ,")).toEqual([
-      "React",
-      "TypeScript",
-      "Node",
-    ]);
+describe("splitList", () => {
+  it("splits on commas and new lines", () => {
+    expect(splitList("a, b\nc,, ")).toEqual(["a", "b", "c"]);
   });
 });

@@ -6,11 +6,12 @@ describe("isProtectedPath", () => {
   it("protects the signed-in screens and everything under them", () => {
     for (const path of [
       "/today",
-      "/targets",
-      "/targets/abc",
-      "/inbox",
-      "/pipeline",
-      "/insights",
+      "/campaigns",
+      "/campaigns/new",
+      "/campaigns/abc/review",
+      "/replies",
+      "/replies/abc",
+      "/results",
       "/settings/profile",
       "/onboarding",
     ]) {
@@ -26,6 +27,7 @@ describe("isProtectedPath", () => {
       "/auth/callback",
       "/todayish",
       "/api/inngest",
+      "/targets",
     ]) {
       expect(isProtectedPath(path), path).toBe(false);
     }

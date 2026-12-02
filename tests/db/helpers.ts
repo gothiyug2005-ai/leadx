@@ -109,42 +109,36 @@ export async function expectFailure(
 
 export interface Fixture {
   userId: string;
-  companyId: string;
-  targetId: string;
-  personId: string;
+  campaignId: string;
+  contactId: string;
 }
 
-/** A user with one company, one target and one person with a verified email. */
+/** A user with one campaign and one contact. */
 export async function createFixture(
   sql: Sql | Tx,
-  overrides: { email?: string; isSample?: boolean; emailStatus?: string } = {},
+  overrides: { email?: string; isSample?: boolean; status?: string } = {},
 ): Promise<Fixture> {
   const userId = await createUser(sql);
-  const [company] = await sql<{ id: string }[]>`
-    insert into public.companies (user_id, name, domain)
-    values (${userId}, 'Acme', 'acme.example') returning id
+  const [campaign] = await sql<{ id: string }[]>`
+    insert into public.campaigns (user_id, name, goal, ask)
+    values (${userId}, 'Test campaign', 'clients', 'a quick call') returning id
   `;
-  const [target] = await sql<{ id: string }[]>`
-    insert into public.targets (user_id, company_id, kind, role_title)
-    values (${userId}, ${company!.id}, 'company', 'Engineer') returning id
-  `;
-  const [person] = await sql<{ id: string }[]>`
-    insert into public.people (user_id, target_id, company_id, full_name, email, email_status, is_sample)
+  const [contact] = await sql<{ id: string }[]>`
+    insert into public.contacts (user_id, campaign_id, email, first_name, is_sample, status)
     values (
-      ${userId}, ${target!.id}, ${company!.id}, 'Priya Raman',
-      ${overrides.email ?? "priya@acme.example"}, ${overrides.emailStatus ?? "valid"}, ${overrides.isSample ?? false}
+      ${userId}, ${campaign!.id}, ${overrides.email ?? "priya@acme.example"}, 'Priya',
+      ${overrides.isSample ?? false}, ${overrides.status ?? "to_contact"}
     )
     returning id
   `;
-  return {
-    userId,
-    companyId: company!.id,
-    targetId: target!.id,
-    personId: person!.id,
-  };
+  return { userId, campaignId: campaign!.id, contactId: contact!.id };
 }
 
-/** An approved, queued email for the fixture's person. */
+/**
+ * An approved, queued email for the fixture's contact. Defaults to a
+ * follow-up, which counts as outreach like a first email, because a contact
+ * can only have one first email.
+ */
 export async function createQueuedMessage(
   sql: Sql | Tx,
   fixture: Fixture,
@@ -156,10 +150,11 @@ export async function createQueuedMessage(
   } = {},
 ): Promise<string> {
   const approved = overrides.approved ?? true;
+  const type = overrides.type ?? "follow_up";
   const [message] = await sql<{ id: string }[]>`
-    insert into public.messages (user_id, person_id, target_id, channel, type, subject, body, status, approved_at, scheduled_at)
+    insert into public.messages (user_id, contact_id, campaign_id, type, sequence_step, subject, body, status, approved_at, scheduled_at)
     values (
-      ${fixture.userId}, ${fixture.personId}, ${fixture.targetId}, 'email', ${overrides.type ?? "cold_email"},
+      ${fixture.userId}, ${fixture.contactId}, ${fixture.campaignId}, ${type}, ${type === "follow_up" ? 1 : 0},
       'Quick question', ${overrides.body ?? "Hello there."}, ${overrides.status ?? (approved ? "scheduled" : "draft")},
       ${approved ? sql`now()` : null}, now()
     )

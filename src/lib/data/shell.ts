@@ -18,7 +18,7 @@ export const getNavCounts = cache(async (): Promise<NavCounts> => {
     .select("id", { count: "exact", head: true })
     .eq("needs_attention", true);
 
-  return { inbox: count ?? 0 };
+  return { replies: count ?? 0 };
 });
 
 const sendAllowanceSchema = z.object({

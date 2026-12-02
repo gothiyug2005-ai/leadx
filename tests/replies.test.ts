@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { classifyReplyPrompt, followUpPrompt } from "@/lib/ai/prompts";
+import { classifyReplyPrompt } from "@/lib/ai/prompts";
 import { heuristicClassification } from "@/lib/ai/prompts/replies";
 import {
   bodyText,
@@ -10,8 +10,6 @@ import {
   stripQuoted,
   type GmailMessage,
 } from "@/lib/replies/parse";
-import type { WriterContext } from "@/lib/writer/context";
-import { checkMessage } from "@/lib/writer/quality";
 
 const b64 = (text: string) =>
   Buffer.from(text, "utf8")
@@ -141,19 +139,19 @@ describe("parsing Gmail messages", () => {
 const base = {
   senderFirstName: "Asha",
   recipientFirstName: "Priya",
-  role: "Frontend Engineer",
   company: "Acme",
+  ask: "a 15-minute call",
   ourEmail: "Hi",
 };
 
-describe("sample reply classification", () => {
+describe("sorting replies without AI", () => {
   it.each([
     ["Sure, happy to chat! Thursday?", "interested"],
-    ["I can refer you, send me your resume.", "referral_offered"],
-    ["We're on a hiring freeze until next quarter.", "not_now"],
-    ["I'm not the right person for this.", "not_relevant"],
+    ["Not me, but talk to Rahul, he runs this. Looping him in.", "referral"],
+    ["Busy right now, reach out again next quarter.", "not_now"],
+    ["Thanks, but we're not interested.", "not_interested"],
     ["Please remove me from your list.", "opt_out"],
-    ["Happy to refer you, but please stop emailing me after this.", "opt_out"],
+    ["Happy to chat, but please stop emailing me after this.", "opt_out"],
   ])("%s -> %s", (theirReply, expected) => {
     const result = heuristicClassification({ ...base, theirReply });
     expect(result.classification).toBe(expected);
@@ -162,58 +160,5 @@ describe("sample reply classification", () => {
     );
     if (expected === "opt_out") expect(result.suggested_reply).toBe("");
     else expect(result.suggested_reply).toContain("Priya");
-  });
-});
-
-describe("sample follow-ups", () => {
-  const context: WriterContext = {
-    type: "follow_up",
-    sender: {
-      fullName: "Asha Verma",
-      firstName: "Asha",
-      headline: null,
-      positioning: null,
-      tone: "warm",
-      writingSample: null,
-      skills: [],
-      highlights: [],
-      storyAnswers: [],
-    },
-    recipient: {
-      firstName: "Priya",
-      fullName: "Priya Raman",
-      title: null,
-      roleType: "hiring_manager",
-    },
-    target: {
-      company: "Acme",
-      role: "Frontend Engineer",
-      team: null,
-      skills: [],
-      summary: null,
-    },
-    angles: [],
-    brief: null,
-    previous: { subject: "Frontend role", body: "" },
-  };
-
-  it("writes two short, polite follow-ups within the 60-word rule", () => {
-    for (const step of [1, 2] as const) {
-      const output = followUpPrompt.mock({ context, step });
-      const report = checkMessage({
-        type: "follow_up",
-        subject: output.subject,
-        body: output.body,
-        sourceText: "",
-      });
-      expect(
-        report.issues.filter((issue) => issue.severity === "error"),
-        output.body,
-      ).toEqual([]);
-      expect(report.words).toBeLessThanOrEqual(60);
-    }
-    expect(followUpPrompt.mock({ context, step: 2 }).body).toMatch(
-      /won't follow up again/,
-    );
   });
 });

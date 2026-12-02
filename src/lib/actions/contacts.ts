@@ -1,0 +1,211 @@
+"use server";
+
+import { refresh } from "next/cache";
+
+import { requireUser } from "@/lib/auth";
+import { validateContacts, type ContactDraft } from "@/lib/contacts/sheet";
+import { createClient } from "@/lib/supabase/server";
+import { contactInputSchema, importSchema } from "@/lib/validation/campaign";
+import { uuidSchema } from "@/lib/validation/common";
+
+import { fail, failFrom, ok, type ActionResult } from "./result";
+
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+async function knownEmails(supabase: Supabase, campaignId: string) {
+  const [{ data: existing }, { data: suppressed }] = await Promise.all([
+    supabase.from("contacts").select("email").eq("campaign_id", campaignId),
+    supabase.from("suppressions").select("email"),
+  ]);
+  return {
+    existingEmails: new Set((existing ?? []).map((row) => row.email)),
+    suppressed: new Set((suppressed ?? []).map((row) => row.email)),
+  };
+}
+
+export interface ImportSummary {
+  imported: number;
+  skipped: { row: number; reason: string }[];
+}
+
+/**
+ * Save the people from a spreadsheet the browser has already read. The
+ * server checks everything again: valid address, not a duplicate, not on the
+ * never-email list. The user confirmed they have a reason to contact them.
+ */
+export async function importContacts(
+  campaignId: unknown,
+  payload: unknown,
+): Promise<ActionResult<ImportSummary>> {
+  try {
+    await requireUser();
+    const id = uuidSchema.parse(campaignId);
+    const parsed = importSchema.parse(payload);
+    const supabase = await createClient();
+
+    const drafts: ContactDraft[] = parsed.rows.map((row) => ({
+      ...row,
+      email: row.email,
+    }));
+    const { ready, skipped } = validateContacts(
+      drafts,
+      await knownEmails(supabase, id),
+    );
+
+    if (ready.length) {
+      const { error } = await supabase.from("contacts").insert(
+        ready.map((contact) => ({
+          campaign_id: id,
+          email: contact.email,
+          first_name: contact.first_name,
+          last_name: contact.last_name,
+          company: contact.company,
+          role: contact.role,
+          note: contact.note,
+          custom_fields: contact.custom_fields,
+          source: "upload",
+        })),
+      );
+      if (error) return fail("Could not save these people. Please try again.");
+    }
+
+    const allSkipped = [...parsed.skipped, ...skipped].sort(
+      (a, b) => a.row - b.row,
+    );
+    await supabase.from("imports").insert({
+      campaign_id: id,
+      file_name: parsed.fileName || null,
+      total_rows: parsed.rows.length + parsed.skipped.length,
+      imported: ready.length,
+      skipped: allSkipped,
+    });
+    refresh();
+    return ok({ imported: ready.length, skipped: allSkipped });
+  } catch (error) {
+    return failFrom(error);
+  }
+}
+
+/** Add one person by hand. */
+export async function addContact(
+  campaignId: unknown,
+  values: unknown,
+): Promise<ActionResult> {
+  try {
+    await requireUser();
+    const id = uuidSchema.parse(campaignId);
+    const contact = contactInputSchema.parse(values);
+    const supabase = await createClient();
+    const known = await knownEmails(supabase, id);
+    if (known.suppressed.has(contact.email))
+      return fail("This address asked never to be emailed.");
+    if (known.existingEmails.has(contact.email))
+      return fail("This person is already in the campaign.");
+    const { error } = await supabase
+      .from("contacts")
+      .insert({ campaign_id: id, ...contact, source: "manual" });
+    if (error) return fail("Could not add this person.");
+    refresh();
+    return ok(undefined);
+  } catch (error) {
+    return failFrom(error);
+  }
+}
+
+/** Remove someone from a campaign, with their drafts. Sent emails stay in Gmail. */
+export async function removeContact(contactId: unknown): Promise<ActionResult> {
+  try {
+    await requireUser();
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("contacts")
+      .delete()
+      .eq("id", uuidSchema.parse(contactId));
+    if (error) return fail("Could not remove this person.");
+    refresh();
+    return ok(undefined);
+  } catch (error) {
+    return failFrom(error);
+  }
+}
+
+/** Never email this person again, from any campaign. */
+export async function doNotContact(contactId: unknown): Promise<ActionResult> {
+  try {
+    await requireUser();
+    const id = uuidSchema.parse(contactId);
+    const supabase = await createClient();
+    const { data: contact } = await supabase
+      .from("contacts")
+      .update({ do_not_contact: true, status: "unsubscribed" })
+      .eq("id", id)
+      .select("email")
+      .single();
+    if (!contact) return fail("That person no longer exists.");
+    await supabase
+      .from("suppressions")
+      .upsert(
+        { email: contact.email, reason: "manual" },
+        { onConflict: "user_id,email", ignoreDuplicates: true },
+      );
+    await supabase
+      .from("messages")
+      .update({ status: "cancelled" })
+      .eq("contact_id", id)
+      .in("status", ["draft", "scheduled"]);
+    refresh();
+    return ok(undefined);
+  } catch (error) {
+    return failFrom(error);
+  }
+}
+
+const SAMPLE_CONTACTS = [
+  [
+    "Priya",
+    "Shah",
+    "Acme Foods",
+    "Marketing Head",
+    "Launched a millet snack range this month",
+  ],
+  [
+    "Rahul",
+    "Kapoor",
+    "Zenith Wear",
+    "Founder",
+    "Just opened a second store in Pune",
+  ],
+  ["Ananya", "Nair", "Bloom Co", "Growth Lead", "Runs their Instagram drops"],
+  ["Vikram", "Mehta", "Urban Tiffin", "CEO", "Crossed 1 lakh orders"],
+  ["Sara", "Iqbal", "Kettle & Co", "Head of Partnerships", null],
+] as const;
+
+/** Five made-up people for trying LeadX without Gmail. Only simulated sends reach them. */
+export async function addSampleContacts(
+  campaignId: unknown,
+): Promise<ActionResult> {
+  try {
+    await requireUser();
+    const id = uuidSchema.parse(campaignId);
+    const supabase = await createClient();
+    const { error } = await supabase.from("contacts").upsert(
+      SAMPLE_CONTACTS.map(([first, last, company, role, note]) => ({
+        campaign_id: id,
+        email: `${first.toLowerCase()}.${last.toLowerCase()}@example.com`,
+        first_name: first,
+        last_name: last,
+        company,
+        role,
+        note,
+        source: "sample",
+        is_sample: true,
+      })),
+      { onConflict: "campaign_id,email", ignoreDuplicates: true },
+    );
+    if (error) return fail("Could not add the sample people.");
+    refresh();
+    return ok(undefined);
+  } catch (error) {
+    return failFrom(error);
+  }
+}

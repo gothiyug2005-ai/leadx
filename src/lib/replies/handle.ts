@@ -21,14 +21,48 @@ export interface InboundMessage {
   bouncedEmail?: string | null;
 }
 
-const REPLIED_OR_LATER = new Set(["replied", "interview", "offer", "closed"]);
+const REPLIED_OR_LATER = new Set(["replied", "meeting", "won"]);
+
+type Service = ReturnType<typeof createServiceClient>;
+
+async function suppress(
+  service: Service,
+  userId: string,
+  emails: (string | null | undefined)[],
+  reason: "opt_out" | "bounce",
+) {
+  const unique = [
+    ...new Set(
+      emails
+        .map((email) => email?.trim().toLowerCase())
+        .filter((email): email is string => Boolean(email)),
+    ),
+  ];
+  for (const email of unique) {
+    await service
+      .from("suppressions")
+      .upsert(
+        { user_id: userId, email, reason },
+        { onConflict: "user_id,email", ignoreDuplicates: true },
+      );
+  }
+}
+
+/** Cancel anything still waiting to go to this contact. */
+async function cancelPending(service: Service, contactId: string) {
+  await service
+    .from("messages")
+    .update({ status: "cancelled" })
+    .eq("contact_id", contactId)
+    .in("status", ["draft", "scheduled"]);
+}
 
 /**
  * Record one incoming message and react to it. Safe to call twice for the same
  * Gmail message: the second call is a no-op.
- *   - human reply: stop follow-ups, move the person to "Replied", classify it and suggest a response
- *   - opt-out: also suppress the address and mark the person do-not-contact
- *   - bounce: mark the address invalid and stop the sequence
+ *   - human reply: stop follow-ups, mark the contact "Replied", sort it and suggest a response
+ *   - opt-out: also add the address to the never-email list and mark the contact unsubscribed
+ *   - bounce: mark the contact bounced, never email that address again, stop the sequence
  *   - auto-reply (out of office): recorded only; follow-ups continue
  */
 export async function handleInbound(
@@ -38,12 +72,13 @@ export async function handleInbound(
   const { data: thread } = await service
     .from("threads")
     .select(
-      "id, person_id, sequence_id, person:people(id, first_name, full_name, email, stage, target:targets(role_title), company:companies(name))",
+      "id, contact_id, sequence_id, contact:contacts(id, first_name, email, status, company, campaign:campaigns(ask))",
     )
     .eq("id", input.threadId)
     .eq("user_id", input.userId)
     .maybeSingle();
-  if (!thread?.person) return { recorded: false };
+  if (!thread?.contact) return { recorded: false };
+  const contact = thread.contact;
 
   const snippet = input.text.replace(/\s+/g, " ").slice(0, 160);
   const { data: inserted } = await service
@@ -75,34 +110,28 @@ export async function handleInbound(
   if (input.kind === "auto_reply") return { recorded: true };
 
   if (input.kind === "bounce") {
-    const address = (
-      input.bouncedEmail ??
-      thread.person.email ??
-      ""
-    ).toLowerCase();
-    if (address) {
-      await service
-        .from("suppressions")
-        .upsert(
-          { user_id: input.userId, email: address, reason: "bounce" },
-          { onConflict: "user_id,email", ignoreDuplicates: true },
-        );
-    }
+    await suppress(
+      service,
+      input.userId,
+      [input.bouncedEmail ?? contact.email],
+      "bounce",
+    );
     await service
-      .from("people")
-      .update({ email_status: "invalid" })
-      .eq("id", thread.person.id);
+      .from("contacts")
+      .update({ status: "bounced" })
+      .eq("id", contact.id);
     if (thread.sequence_id) await stopSequence(thread.sequence_id, "bounced");
+    await cancelPending(service, contact.id);
     return { recorded: true };
   }
 
   // A real reply.
   if (thread.sequence_id) await stopSequence(thread.sequence_id, "replied");
-  if (!REPLIED_OR_LATER.has(thread.person.stage)) {
+  if (!REPLIED_OR_LATER.has(contact.status)) {
     await service
-      .from("people")
-      .update({ stage: "replied" })
-      .eq("id", thread.person.id);
+      .from("contacts")
+      .update({ status: "replied" })
+      .eq("id", contact.id);
   }
 
   const [{ data: lastOutbound }, { data: profile }] = await Promise.all([
@@ -127,12 +156,9 @@ export async function handleInbound(
       classifyReplyPrompt,
       {
         senderFirstName: profile?.full_name?.split(" ")[0] ?? "Me",
-        recipientFirstName:
-          thread.person.first_name ??
-          thread.person.full_name.split(" ")[0] ??
-          "there",
-        role: thread.person.target?.role_title ?? null,
-        company: thread.person.company?.name ?? "the company",
+        recipientFirstName: contact.first_name ?? "there",
+        company: contact.company,
+        ask: contact.campaign?.ask ?? null,
         ourEmail: lastOutbound?.body_text ?? "",
         theirReply: input.text.slice(0, 6000),
       },
@@ -143,14 +169,15 @@ export async function handleInbound(
     console.error("Reply classification failed", error);
   }
 
-  const isOptOut = classification?.classification === "opt_out";
+  const kind = classification?.classification;
+  const isOptOut = kind === "opt_out";
   await service
     .from("threads")
     .update({
       last_inbound_at: input.sentAt.toISOString(),
       needs_attention: !isOptOut,
       handled_at: isOptOut ? new Date().toISOString() : null,
-      classification: classification?.classification ?? null,
+      classification: kind ?? null,
       classification_reason: classification?.reason ?? null,
       suggested_reply: classification?.suggested_reply || null,
       classified_at: classification ? new Date().toISOString() : null,
@@ -158,39 +185,23 @@ export async function handleInbound(
     .eq("id", thread.id);
 
   if (isOptOut) {
-    const address = (
-      input.fromEmail ??
-      thread.person.email ??
-      ""
-    ).toLowerCase();
-    if (address) {
-      await service
-        .from("suppressions")
-        .upsert(
-          { user_id: input.userId, email: address, reason: "opt_out" },
-          { onConflict: "user_id,email", ignoreDuplicates: true },
-        );
-    }
-    if (thread.person.email && thread.person.email.toLowerCase() !== address) {
-      await service.from("suppressions").upsert(
-        {
-          user_id: input.userId,
-          email: thread.person.email.toLowerCase(),
-          reason: "opt_out",
-        },
-        { onConflict: "user_id,email", ignoreDuplicates: true },
-      );
-    }
+    await suppress(
+      service,
+      input.userId,
+      [input.fromEmail, contact.email],
+      "opt_out",
+    );
     await service
-      .from("people")
-      .update({ do_not_contact: true, is_recommended: false })
-      .eq("id", thread.person.id);
+      .from("contacts")
+      .update({ status: "unsubscribed", do_not_contact: true })
+      .eq("id", contact.id);
+    await cancelPending(service, contact.id);
+  } else if (kind === "not_interested") {
     await service
-      .from("messages")
-      .update({ status: "cancelled" })
-      .eq("person_id", thread.person.id)
-      .in("status", ["draft", "scheduled"]);
+      .from("contacts")
+      .update({ status: "not_interested" })
+      .eq("id", contact.id);
   }
 
-  return { recorded: true, classification: classification?.classification };
+  return { recorded: true, classification: kind };
 }

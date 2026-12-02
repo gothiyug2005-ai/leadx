@@ -13,7 +13,7 @@ export interface SetupGroup {
   id: string;
   title: string;
   description: string;
-  /** Required groups block the app; optional ones fall back to sample data. */
+  /** Required groups block the app; optional ones fall back to template mode or simulated sends. */
   required: boolean;
   items: SetupItem[];
 }
@@ -29,14 +29,11 @@ function item(key: string, label: string): SetupItem {
 
 /** Which settings are in place. Used by the setup screen and by Settings. */
 export function getSetupStatus(): SetupGroup[] {
-  const research =
-    process.env.RESEARCH_PROVIDER === "exa" ? "EXA_API_KEY" : "TAVILY_API_KEY";
-
   return [
     {
       id: "supabase",
       title: "Supabase",
-      description: "Your database, sign-in and resume storage.",
+      description: "Your database and sign-in.",
       required: true,
       items: [
         item("NEXT_PUBLIC_SUPABASE_URL", "Project URL"),
@@ -47,26 +44,10 @@ export function getSetupStatus(): SetupGroup[] {
     {
       id: "ai",
       title: "Anthropic",
-      description: "The AI that parses, ranks, researches and writes.",
+      description:
+        "Optional: personalised emails, reply sorting and suggested replies.",
       required: false,
       items: [item("ANTHROPIC_API_KEY", "API key")],
-    },
-    {
-      id: "people",
-      title: "People and email data",
-      description: "Finds real people and their email addresses.",
-      required: false,
-      items: [
-        item("APOLLO_API_KEY", "Apollo API key"),
-        item("HUNTER_API_KEY", "Hunter API key"),
-      ],
-    },
-    {
-      id: "research",
-      title: "Web research",
-      description: "Recent company news for research briefs.",
-      required: false,
-      items: [item(research, "Search API key")],
     },
     {
       id: "gmail",
@@ -82,7 +63,7 @@ export function getSetupStatus(): SetupGroup[] {
     {
       id: "jobs",
       title: "Inngest",
-      description: "Scheduled follow-ups and reply checks.",
+      description: "Sends scheduled emails and checks for replies.",
       required: false,
       items: [
         item("INNGEST_EVENT_KEY", "Event key"),

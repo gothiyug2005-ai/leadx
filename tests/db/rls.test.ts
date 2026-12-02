@@ -18,10 +18,9 @@ const CHECK_VIOLATION = "23514";
 
 /** Tables a user owns outright: full read and write on their own rows only. */
 const OWNED_TABLES = [
-  "companies",
-  "targets",
-  "people",
-  "research_briefs",
+  "campaigns",
+  "contacts",
+  "imports",
   "sequences",
   "messages",
   "threads",
@@ -78,14 +77,14 @@ describe.skipIf(!hasDatabase)("database security", () => {
         expect(visible.map((row) => row.id)).toEqual([alice]);
 
         const updated = await tx`
-          update public.profiles set headline = 'hacked' where id = ${bob} returning id
+          update public.profiles set about = 'hacked' where id = ${bob} returning id
         `;
         expect(updated).toHaveLength(0);
 
         const own = await tx`
-          update public.profiles set headline = 'Engineer' where id = ${alice} returning headline
+          update public.profiles set about = 'Designer' where id = ${alice} returning about
         `;
-        expect(own[0]?.headline).toBe("Engineer");
+        expect(own[0]?.about).toBe("Designer");
       });
     });
   });
@@ -122,24 +121,24 @@ describe.skipIf(!hasDatabase)("database security", () => {
       const bob = await createUser(tx);
 
       const [sequence] = await tx`
-        insert into public.sequences (user_id, person_id, target_id)
-        values (${alice.userId}, ${alice.personId}, ${alice.targetId}) returning id
+        insert into public.sequences (user_id, contact_id, campaign_id)
+        values (${alice.userId}, ${alice.contactId}, ${alice.campaignId}) returning id
       `;
       await tx`
-        insert into public.messages (user_id, person_id, target_id, sequence_id, channel, type, body)
-        values (${alice.userId}, ${alice.personId}, ${alice.targetId}, ${sequence!.id}, 'email', 'cold_email', 'Hi')
+        insert into public.messages (user_id, contact_id, campaign_id, sequence_id, type, body)
+        values (${alice.userId}, ${alice.contactId}, ${alice.campaignId}, ${sequence!.id}, 'initial', 'Hi')
       `;
       const [thread] = await tx`
-        insert into public.threads (user_id, person_id, gmail_thread_id)
-        values (${alice.userId}, ${alice.personId}, 'thread-1') returning id
+        insert into public.threads (user_id, contact_id, gmail_thread_id)
+        values (${alice.userId}, ${alice.contactId}, 'thread-1') returning id
       `;
       await tx`
         insert into public.thread_messages (user_id, thread_id, gmail_message_id, direction, sent_at)
         values (${alice.userId}, ${thread!.id}, 'gm-1', 'outbound', now())
       `;
       await tx`
-        insert into public.research_briefs (user_id, scope, company_id, content)
-        values (${alice.userId}, 'company', ${alice.companyId}, '{}'::jsonb)
+        insert into public.imports (user_id, campaign_id, file_name)
+        values (${alice.userId}, ${alice.campaignId}, 'list.csv')
       `;
 
       for (const table of OWNED_TABLES) {
@@ -176,18 +175,18 @@ describe.skipIf(!hasDatabase)("database security", () => {
 
       await asUser(tx, bob, async () => {
         const updated = await tx`
-          update public.people set full_name = 'Changed' where id = ${alice.personId} returning id
+          update public.contacts set first_name = 'Changed' where id = ${alice.contactId} returning id
         `;
         expect(updated).toHaveLength(0);
 
         const deleted =
-          await tx`delete from public.targets where id = ${alice.targetId} returning id`;
+          await tx`delete from public.campaigns where id = ${alice.campaignId} returning id`;
         expect(deleted).toHaveLength(0);
       });
 
-      const [person] =
-        await tx`select full_name from public.people where id = ${alice.personId}`;
-      expect(person?.full_name).toBe("Priya Raman");
+      const [contact] =
+        await tx`select first_name from public.contacts where id = ${alice.contactId}`;
+      expect(contact?.first_name).toBe("Priya");
     });
   });
 
@@ -200,13 +199,13 @@ describe.skipIf(!hasDatabase)("database security", () => {
         const code = await expectFailure(
           tx,
           (sp) =>
-            sp`insert into public.companies (user_id, name) values (${alice}, 'Planted')`,
+            sp`insert into public.campaigns (user_id, name, goal, ask) values (${alice}, 'Planted', 'other', 'x')`,
         );
         expect(code).toBe(INSUFFICIENT_PRIVILEGE);
 
         // Leaving user_id out fills it in with the signed-in user.
         const [own] =
-          await tx`insert into public.companies (name) values ('Mine') returning user_id`;
+          await tx`insert into public.campaigns (name, goal, ask) values ('Mine', 'other', 'a reply') returning user_id`;
         expect(own?.user_id).toBe(bob);
       });
     });
@@ -222,8 +221,8 @@ describe.skipIf(!hasDatabase)("database security", () => {
           tx,
           (sp) =>
             sp`
-            insert into public.people (target_id, company_id, full_name)
-            values (${alice.targetId}, ${alice.companyId}, 'Smuggled')
+            insert into public.contacts (campaign_id, email)
+            values (${alice.campaignId}, 'smuggled@acme.example')
           `,
         );
         expect(code).toBe(FOREIGN_KEY_VIOLATION);
@@ -235,8 +234,8 @@ describe.skipIf(!hasDatabase)("database security", () => {
     await withRollback(async (tx) => {
       const alice = await createFixture(tx);
       await tx`
-        insert into public.send_events (user_id, person_id, to_email, kind, status, provider, local_day)
-        values (${alice.userId}, ${alice.personId}, 'priya@acme.example', 'outreach', 'sent', 'gmail', current_date)
+        insert into public.send_events (user_id, contact_id, to_email, kind, status, provider, local_day)
+        values (${alice.userId}, ${alice.contactId}, 'priya@acme.example', 'outreach', 'sent', 'gmail', current_date)
       `;
       await tx`
         insert into public.api_usage (user_id, provider, operation) values (${alice.userId}, 'anthropic', 'write')
@@ -288,7 +287,7 @@ describe.skipIf(!hasDatabase)("database security", () => {
     });
   });
 
-  it("keeps Gmail tokens and the provider cache out of reach of users", async () => {
+  it("keeps Gmail tokens out of reach of users", async () => {
     await withRollback(async (tx) => {
       const alice = await createUser(tx);
       await tx`insert into public.gmail_connections (user_id, email) values (${alice}, 'alice@gmail.test')`;
@@ -310,12 +309,6 @@ describe.skipIf(!hasDatabase)("database security", () => {
           (sp) => sp`select * from public.gmail_tokens`,
         );
         expect(tokens).toBe(INSUFFICIENT_PRIVILEGE);
-
-        const cache = await expectFailure(
-          tx,
-          (sp) => sp`select * from public.provider_cache`,
-        );
-        expect(cache).toBe(INSUFFICIENT_PRIVILEGE);
       });
     });
   });
@@ -325,8 +318,8 @@ describe.skipIf(!hasDatabase)("database security", () => {
       const alice = await createFixture(tx);
       await asUser(tx, alice.userId, async () => {
         const [draft] = await tx`
-          insert into public.messages (person_id, target_id, channel, type, body)
-          values (${alice.personId}, ${alice.targetId}, 'email', 'cold_email', 'Hi') returning id
+          insert into public.messages (contact_id, campaign_id, type, body)
+          values (${alice.contactId}, ${alice.campaignId}, 'initial', 'Hi') returning id
         `;
 
         const code = await expectFailure(
@@ -345,26 +338,43 @@ describe.skipIf(!hasDatabase)("database security", () => {
     });
   });
 
-  it("never lets a LinkedIn message enter the send pipeline", async () => {
+  it("allows only one first email per contact", async () => {
     await withRollback(async (tx) => {
       const alice = await createFixture(tx);
       await asUser(tx, alice.userId, async () => {
+        await tx`
+          insert into public.messages (contact_id, campaign_id, type, body)
+          values (${alice.contactId}, ${alice.campaignId}, 'initial', 'Hi')
+        `;
         const code = await expectFailure(
           tx,
           (sp) =>
             sp`
-            insert into public.messages (person_id, target_id, channel, type, body, status, approved_at)
-            values (${alice.personId}, ${alice.targetId}, 'linkedin', 'linkedin_dm', 'Hi', 'scheduled', now())
+            insert into public.messages (contact_id, campaign_id, type, body)
+            values (${alice.contactId}, ${alice.campaignId}, 'initial', 'Hi again')
           `,
         );
-        expect(code).toBe(CHECK_VIOLATION);
+        expect(code).toBe("23505");
+      });
+    });
+  });
 
-        const copied = await tx`
-          insert into public.messages (person_id, target_id, channel, type, body, status)
-          values (${alice.personId}, ${alice.targetId}, 'linkedin', 'linkedin_note', 'Hi', 'copied')
-          returning status
-        `;
-        expect(copied[0]?.status).toBe("copied");
+  it("rejects duplicate emails in one campaign and malformed addresses", async () => {
+    await withRollback(async (tx) => {
+      const alice = await createFixture(tx);
+      await asUser(tx, alice.userId, async () => {
+        const duplicate = await expectFailure(
+          tx,
+          (sp) =>
+            sp`insert into public.contacts (campaign_id, email) values (${alice.campaignId}, 'priya@acme.example')`,
+        );
+        expect(duplicate).toBe("23505");
+        const malformed = await expectFailure(
+          tx,
+          (sp) =>
+            sp`insert into public.contacts (campaign_id, email) values (${alice.campaignId}, 'Not An Email')`,
+        );
+        expect(malformed).toBe(CHECK_VIOLATION);
       });
     });
   });
@@ -383,40 +393,20 @@ describe.skipIf(!hasDatabase)("database security", () => {
     });
   });
 
-  it("keeps resumes private to their owner", async () => {
+  it("no longer lets anyone use the old resume storage", async () => {
     await withRollback(async (tx) => {
       const alice = await createUser(tx);
-      const bob = await createUser(tx);
-
       await asUser(tx, alice, async () => {
-        await tx`
-          insert into storage.objects (bucket_id, name, owner_id)
-          values ('resumes', ${`${alice}/resume.pdf`}, ${alice})
-        `;
         const code = await expectFailure(
           tx,
           (sp) =>
             sp`
             insert into storage.objects (bucket_id, name, owner_id)
-            values ('resumes', ${`${bob}/resume.pdf`}, ${alice})
+            values ('resumes', ${`${alice}/resume.pdf`}, ${alice})
           `,
         );
         expect(code).toBe(INSUFFICIENT_PRIVILEGE);
       });
-
-      const forBob = await asUser(
-        tx,
-        bob,
-        () => tx`select name from storage.objects where bucket_id = 'resumes'`,
-      );
-      expect(forBob).toHaveLength(0);
-
-      const forAlice = await asUser(
-        tx,
-        alice,
-        () => tx`select name from storage.objects where bucket_id = 'resumes'`,
-      );
-      expect(forAlice).toHaveLength(1);
     });
   });
 });

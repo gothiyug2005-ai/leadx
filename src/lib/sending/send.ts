@@ -7,6 +7,7 @@ import {
   type MailProvider,
 } from "@/lib/providers/mail";
 import { recordOutbound } from "@/lib/sequences/outbound";
+import { startSequence } from "@/lib/sequences/start";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 
 export class SendError extends Error {
@@ -30,15 +31,13 @@ export function refusalMessage(
     case "suppressed":
       return "This address is on your do-not-email list, so LeadX will not send to it.";
     case "do_not_contact":
-      return "You asked LeadX never to email this person.";
+      return "This person asked not to be emailed, or their address bounced.";
     case "sample_data":
-      return "This is a sample person, so only a simulated send is possible.";
-    case "invalid_email":
-      return "This address is invalid and would bounce.";
-    case "unverified_email":
-      return 'This address is not verified. Confirm it with "Use anyway" first.';
+      return "This is a sample contact, so only a simulated send is possible.";
     case "missing_email":
-      return "There is no email address for this person yet.";
+      return "There is no email address for this person.";
+    case "contact_not_found":
+      return "This person is no longer in the campaign.";
     case "already_sent":
       return "This message has already been sent.";
     case "not_approved":
@@ -46,8 +45,6 @@ export function refusalMessage(
       return "This message has not been approved for sending.";
     case "empty_body":
       return "The message is empty.";
-    case "not_email":
-      return "LinkedIn messages are never sent by LeadX.";
     default:
       return "LeadX could not send this message.";
   }
@@ -69,8 +66,9 @@ export interface DeliveryResult {
 
 /**
  * Send one approved, queued message. Every rule (approval, daily cap, opt-outs,
- * risky addresses, sample data) is checked by the database's send gate first;
+ * bounced addresses, sample data) is checked by the database's send gate first;
  * this function only talks to the mail provider after the gate says yes.
+ * After a first email goes out, its follow-ups are scheduled.
  */
 export async function deliverMessage(
   userId: string,
@@ -82,7 +80,9 @@ export async function deliverMessage(
 
   const { data: message } = await service
     .from("messages")
-    .select("id, person_id, subject, body, type, gmail_thread_id, sequence_id")
+    .select(
+      "id, contact_id, campaign_id, subject, body, type, gmail_thread_id, sequence_id",
+    )
     .eq("id", messageId)
     .eq("user_id", userId)
     .maybeSingle();
@@ -160,16 +160,16 @@ export async function deliverMessage(
       })
       .eq("id", messageId);
 
-    const { data: person } = await service
-      .from("people")
-      .select("stage, is_sample")
-      .eq("id", message.person_id)
+    const { data: contact } = await service
+      .from("contacts")
+      .select("status, is_sample")
+      .eq("id", message.contact_id)
       .maybeSingle();
 
-    // Keep the conversation thread in step, so the inbox and reply sync can find it.
+    // Keep the conversation thread in step, so replies and reply sync can find it.
     await recordOutbound(service, {
       userId,
-      personId: message.person_id,
+      contactId: message.contact_id,
       messageId,
       sequenceId: message.sequence_id,
       gmailThreadId: sent.threadId,
@@ -178,18 +178,20 @@ export async function deliverMessage(
       body: message.body,
       to: claim.to_email,
       from: provider.fromAddress,
-      isSample: Boolean(person?.is_sample),
+      isSample: Boolean(contact?.is_sample),
     });
-    if (person?.stage === "to_contact") {
+    if (contact?.status === "to_contact") {
       await service
-        .from("people")
-        .update({ stage: "contacted" })
-        .eq("id", message.person_id);
-    } else if (person?.stage === "contacted" && message.type === "follow_up") {
-      await service
-        .from("people")
-        .update({ stage: "followed_up" })
-        .eq("id", message.person_id);
+        .from("contacts")
+        .update({ status: "contacted" })
+        .eq("id", message.contact_id);
+    }
+    if (message.type === "initial") {
+      try {
+        await startSequence(userId, messageId);
+      } catch (error) {
+        console.error("Could not schedule follow-ups", error);
+      }
     }
 
     return {

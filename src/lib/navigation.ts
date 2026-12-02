@@ -1,14 +1,13 @@
 import {
   BarChart3,
-  Building2,
-  Inbox,
-  KanbanSquare,
+  CornerUpLeft,
+  Mail,
   Settings,
   Sun,
   type LucideIcon,
 } from "lucide-react";
 
-export type NavBadgeKey = "inbox";
+export type NavBadgeKey = "replies";
 
 export interface NavItem {
   href: string;
@@ -21,17 +20,16 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/today", label: "Today", icon: Sun, inTabBar: true },
-  { href: "/targets", label: "Targets", icon: Building2, inTabBar: true },
+  { href: "/campaigns", label: "Campaigns", icon: Mail, inTabBar: true },
   {
-    href: "/inbox",
-    label: "Inbox",
-    icon: Inbox,
+    href: "/replies",
+    label: "Replies",
+    icon: CornerUpLeft,
     inTabBar: true,
-    badge: "inbox",
+    badge: "replies",
   },
-  { href: "/pipeline", label: "Pipeline", icon: KanbanSquare, inTabBar: true },
-  { href: "/insights", label: "Insights", icon: BarChart3, inTabBar: true },
-  { href: "/settings", label: "Settings", icon: Settings, inTabBar: false },
+  { href: "/results", label: "Results", icon: BarChart3, inTabBar: true },
+  { href: "/settings", label: "Settings", icon: Settings, inTabBar: true },
 ];
 
 export type NavCounts = Partial<Record<NavBadgeKey, number>>;

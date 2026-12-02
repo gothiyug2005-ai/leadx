@@ -3,12 +3,8 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
 import { GmailCard, GmailResultToast } from "@/components/profile/gmail-card";
-import { ProfileForm } from "@/components/profile/profile-form";
-import { SampleNotice } from "@/components/profile/sample-notice";
 import { SendingLimitForm } from "@/components/profile/sending-limit-form";
-import { SettingsResume } from "@/components/profile/settings-resume";
-import { StoryHelper } from "@/components/profile/story-helper";
-import { ToneForm } from "@/components/profile/tone-form";
+import { SetupForm } from "@/components/setup/setup-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,11 +15,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { isAiSampleMode } from "@/lib/ai/client";
 import { getProfile, requireUser } from "@/lib/auth";
 import { getGmailStatus } from "@/lib/data/gmail";
-import { toProfileView } from "@/lib/data/profile";
+import { toSetupInitial } from "@/lib/data/setup-values";
 import { getSetupStatus } from "@/lib/setup-status";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -33,7 +29,7 @@ export default function SettingsPage() {
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
         <p className="text-muted-foreground">
-          Your profile, story and tone shape every message LeadX writes.
+          Your details and tone shape every email LeadX writes.
         </p>
       </header>
       <Suspense fallback={<SettingsSkeleton />}>
@@ -66,13 +62,15 @@ function Section({
 }
 
 async function Settings() {
-  const user = await requireUser();
+  await requireUser();
   const profile = await getProfile();
   if (!profile) return <SettingsSkeleton />;
-  const view = toProfileView(profile);
   const services = getSetupStatus().filter((group) => group.id !== "supabase");
-  const aiSample = isAiSampleMode();
   const gmail = await getGmailStatus();
+  const supabase = await createClient();
+  const { count: neverEmail } = await supabase
+    .from("suppressions")
+    .select("id", { count: "exact", head: true });
 
   return (
     <div className="flex flex-col gap-6">
@@ -81,9 +79,7 @@ async function Settings() {
       </Suspense>
       {!profile.onboarding_completed_at ? (
         <Card className="flex-row items-center justify-between gap-4 px-6">
-          <p className="text-sm">
-            You have not finished setting up your profile yet.
-          </p>
+          <p className="text-sm">You have not finished setting up yet.</p>
           <Button asChild size="sm">
             <Link href="/onboarding">Continue setup</Link>
           </Button>
@@ -91,52 +87,17 @@ async function Settings() {
       ) : null}
 
       <Section
-        id="resume"
-        title="Resume"
-        description="Upload a new PDF and LeadX re-reads it. Only you can see it."
+        id="details"
+        title="About you"
+        description="What you want, who you are, and how you sound. LeadX never invents anything beyond this."
       >
-        <div className="flex flex-col gap-3">
-          {aiSample ? (
-            <SampleNotice>
-              The AI is not connected yet, so uploads produce a sample profile
-              you can edit.
-            </SampleNotice>
-          ) : null}
-          <SettingsResume userId={user.id} fileName={view.resumeFileName} />
-        </div>
-      </Section>
-
-      <Section
-        id="profile"
-        title="Profile"
-        description="What LeadX knows about you. It never invents anything beyond this."
-      >
-        <ProfileForm key={profile.updated_at} initial={view.form} />
-      </Section>
-
-      <Section
-        id="story"
-        title="Your story"
-        description="Your 2-line positioning statement for outreach."
-      >
-        <StoryHelper
-          savedAnswers={view.storyAnswers}
-          savedStatement={view.positioning}
-        />
-      </Section>
-
-      <Section
-        id="tone"
-        title="Writing tone"
-        description="How your messages should sound."
-      >
-        <ToneForm initialTone={view.tone} initialSample={view.writingSample} />
+        <SetupForm initial={toSetupInitial(profile)} mode="settings" />
       </Section>
 
       <Section
         id="gmail"
         title="Gmail"
-        description="Send from your own address. Every email is reviewed by you before it goes out."
+        description="Send from your own address. Nothing goes out until you approve it."
       >
         <GmailCard
           configured={gmail?.configured ?? false}
@@ -147,15 +108,26 @@ async function Settings() {
       <Section
         id="sending"
         title="Sending limit"
-        description="LeadX never sends more than this many outreach emails in a day."
+        description="LeadX never sends more than this many first emails and follow-ups in a day."
       >
-        <SendingLimitForm initialCap={view.dailySendCap} />
+        <SendingLimitForm initialCap={profile.daily_send_cap} />
+      </Section>
+
+      <Section
+        id="never-email"
+        title="Never-email list"
+        description="People who unsubscribed, bounced, or you marked. LeadX will never email them again, in any campaign."
+      >
+        <p className="text-sm">
+          <span className="font-mono font-semibold">{neverEmail ?? 0}</span>{" "}
+          {neverEmail === 1 ? "address" : "addresses"} on the list.
+        </p>
       </Section>
 
       <Section
         id="services"
         title="Connected services"
-        description="Services that are not connected use clearly labelled sample data."
+        description="Without AI, LeadX works in template mode. Without Gmail, only sample people can be emailed (simulated)."
       >
         <ul className="flex flex-col divide-y">
           {services.map((group) => {
@@ -171,8 +143,8 @@ async function Settings() {
                     {group.description}
                   </span>
                 </div>
-                <Badge variant={connected ? "secondary" : "outline"}>
-                  {connected ? "Connected" : "Sample data"}
+                <Badge variant={connected ? "sent" : "draft"}>
+                  {connected ? "Connected" : "Not connected"}
                 </Badge>
               </li>
             );
@@ -180,7 +152,6 @@ async function Settings() {
         </ul>
         <p className="text-muted-foreground mt-4 text-xs">
           Service keys are added in your hosting settings; see docs/SETUP.md.
-          Gmail is connected per account in the Gmail section above.
         </p>
       </Section>
     </div>
