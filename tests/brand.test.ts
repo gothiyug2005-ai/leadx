@@ -8,11 +8,15 @@ import { BRAND, contrastRatio } from "@/lib/brand";
 describe("brand colours", () => {
   it("keep body text readable (WCAG AA)", () => {
     expect(contrastRatio(BRAND.ink, BRAND.paper)).toBeGreaterThan(17);
-    expect(contrastRatio(BRAND.signalInk, BRAND.paper)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(BRAND.signalInk, BRAND.paper)).toBeGreaterThanOrEqual(
+      4.5,
+    );
     expect(contrastRatio(BRAND.ink, BRAND.signal)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(BRAND.ink, BRAND.ember)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(BRAND.muted, BRAND.paper)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(BRAND.emberInk, BRAND.paper)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(BRAND.emberInk, BRAND.paper)).toBeGreaterThanOrEqual(
+      4.5,
+    );
   });
 
   it("are the ones the stylesheet uses", () => {

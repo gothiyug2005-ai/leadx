@@ -17,6 +17,7 @@ quickly, try with real users, and learn from.
 ## 2. Goals, non-goals, anti-goals
 
 **Goals (v1)**
+
 - A new user sends their first email within 15 minutes of signing up.
 - Works with **no paid data providers**: contacts come from the user's own spreadsheet.
 - Works with **no AI key** (template mode), and better with a cheap one (AI mode).
@@ -24,11 +25,13 @@ quickly, try with real users, and learn from.
 - A bold, distinct, beautiful brand (section 8) across the landing page and app.
 
 **Non-goals (not in v1)**
+
 - Finding people or email addresses (Apollo, Hunter), company research, resumes.
 - Fully automatic sending without review; multiple inboxes; inbox warm-up; teams; billing;
   A/B tests; CRM sync; WhatsApp.
 
 **Anti-goals (would be failure even if it works)**
+
 - LeadX becomes a spam cannon. Daily limits, opt-out handling and review stay non-negotiable.
 - Any LinkedIn scraping or automation.
 - Emails that invent facts about the sender or recipient.
@@ -46,11 +49,11 @@ quickly, try with real users, and learn from.
 
 ## 4. Approaches considered
 
-| Approach | Trade-off | Decision |
-|---|---|---|
-| **A. One tool, user picks a goal** (job / clients / partners / investors / other) that tunes the wording | One product, reuses most code, feels tailored | **Chosen** |
-| B. Separate modes per use case | Most tailored, ~3–4× the work | Rejected |
-| C. Fully generic blank tool | Simplest, but weaker emails and lost new users | Rejected |
+| Approach                                                                                                 | Trade-off                                      | Decision   |
+| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ---------- |
+| **A. One tool, user picks a goal** (job / clients / partners / investors / other) that tunes the wording | One product, reuses most code, feels tailored  | **Chosen** |
+| B. Separate modes per use case                                                                           | Most tailored, ~3–4× the work                  | Rejected   |
+| C. Fully generic blank tool                                                                              | Simplest, but weaker emails and lost new users | Rejected   |
 
 Within A, contacts come from **spreadsheet upload + manual add** (owner's decision); people
 and email finding are switched off for v1 (code kept behind the provider layer for later).
@@ -58,19 +61,20 @@ and email finding are switched off for v1 (code kept behind the provider layer f
 ## 5. The product (v1)
 
 ### 5.1 User journey
+
 1. **Sign in** with Google.
 2. **Set up (3 short answers):** who you are, what you want (goal), tone. Optional: a link and
    2–3 real achievements (used by AI mode; never invented).
 3. **New campaign (4-step wizard):**
-   1. *Goal & ask:* goal preset + the one thing you're asking for (e.g. "a 15-minute call").
-   2. *People:* upload CSV/Excel or add by hand. Column mapping, preview, and checks: missing
+   1. _Goal & ask:_ goal preset + the one thing you're asking for (e.g. "a 15-minute call").
+   2. _People:_ upload CSV/Excel or add by hand. Column mapping, preview, and checks: missing
       or malformed email, duplicates, suppressed ("never email") addresses.
       Checkbox: "I have a legitimate reason to contact these people."
-   3. *Write:* **Template mode** (one email with `{first_name}`, `{company}`, `{role}`, `{note}`
+   3. _Write:_ **Template mode** (one email with `{first_name}`, `{company}`, `{role}`, `{note}`
       and any extra column) or **AI mode** (a short personal email per person from the user's
       profile, the ask, and that row's details). Quality check on every draft (length, one ask,
       leftover placeholders, opt-out line, no invented numbers).
-   4. *Review & send:* batch review table (approve / edit / skip), then **Send approved**.
+   4. _Review & send:_ batch review table (approve / edit / skip), then **Send approved**.
       Sending respects the daily cap (default 20, max 40), spacing between sends, and
       suppressions; anything over today's cap is scheduled for following days.
 4. **Follow-ups:** optional day-3 and day-7 follow-ups per campaign (template or AI), stopped
@@ -82,11 +86,13 @@ and email finding are switched off for v1 (code kept behind the provider layer f
 7. **Results:** per campaign: contacts, sent, replied, reply rate; CSV download.
 
 ### 5.2 Screens (navigation)
+
 Today · Campaigns · Contacts · Replies · Results · Settings. Mockups: `docs/brand/*.png`.
 
 ### 5.3 What happens to existing features
-| Keep (reuse) | Change | Hide / remove from v1 |
-|---|---|---|
+
+| Keep (reuse)                                                                                                                                                                                                             | Change                                                                                                                                                                                               | Hide / remove from v1                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | Auth, RLS, Gmail OAuth + encrypted tokens, `claim_send_slot` send gate, daily cap, suppressions, sequences + stop-on-reply, reply sync + classification, Today, CSV export, cron/Inngest, usage tracking, AI daily limit | Onboarding → 3-question setup; Targets → Campaigns; writer prompts → goal-aware; reply labels → goal-neutral; pipeline stages → To contact / Contacted / Replied / Meeting / Won; Insights → Results | Job posting extraction, resume parsing, people discovery (Apollo), email waterfall (Hunter/Apollo), research briefs, LinkedIn notes |
 
 ## 6. Data changes (builder's call, recommended shape)
@@ -122,18 +128,18 @@ Positioning line: **"Cold emails that sound like you. Replies that land."**
 Personality: bold, warm, human, confident. Not neon-techy (Apollo yellow, Instantly blue,
 Smartlead purple, lemlist orange are taken); LeadX is ink-on-paper with a signal of green.
 
-| Token | Hex | Use |
-|---|---|---|
-| Ink | `#0D0F0E` | Text, dark surfaces, primary buttons, sidebar |
-| Paper | `#F6F4EE` | App and page background |
-| Card | `#FFFFFF` | Cards, tables |
-| Line | `#E2DED3` | Borders |
-| Muted | `#5E5B53` | Secondary text (6.2:1 on paper) |
-| Signal | `#12C77A` | Main action buttons (ink text, 8.7:1), success, "sent" |
-| Signal ink | `#087A4B` | Green text/links on paper (4.9:1) |
-| Mint | `#D9F8E8` / `#B6F0D2` | Highlights, tinted chips, marker effect |
-| Ember | `#FF6B3D` | Replies and celebration moments only (ink text, 6.8:1) |
-| Ember ink | `#C2410C` | Ember text on paper (4.7:1) |
+| Token      | Hex                   | Use                                                    |
+| ---------- | --------------------- | ------------------------------------------------------ |
+| Ink        | `#0D0F0E`             | Text, dark surfaces, primary buttons, sidebar          |
+| Paper      | `#F6F4EE`             | App and page background                                |
+| Card       | `#FFFFFF`             | Cards, tables                                          |
+| Line       | `#E2DED3`             | Borders                                                |
+| Muted      | `#5E5B53`             | Secondary text (6.2:1 on paper)                        |
+| Signal     | `#12C77A`             | Main action buttons (ink text, 8.7:1), success, "sent" |
+| Signal ink | `#087A4B`             | Green text/links on paper (4.9:1)                      |
+| Mint       | `#D9F8E8` / `#B6F0D2` | Highlights, tinted chips, marker effect                |
+| Ember      | `#FF6B3D`             | Replies and celebration moments only (ink text, 6.8:1) |
+| Ember ink  | `#C2410C`             | Ember text on paper (4.7:1)                            |
 
 - **Type:** Instrument Sans 700 for headings (tight tracking), Instrument Serif italic for one
   accent phrase per heading, Geist for UI and body, Geist Mono for numbers and labels.
@@ -148,17 +154,17 @@ Smartlead purple, lemlist orange are taken); LeadX is ink-on-paper with a signal
 
 ## 9. Transformation roadmap (one branch + pull request per step)
 
-| Step | Delivers |
-|---|---|
-| 13 | **Brand & design system:** tokens in `globals.css` (light + dark), fonts, logo component, buttons/chips, app shell restyle, new landing page |
-| 14 | **Setup for any goal:** new 3-question onboarding + Settings; profile fields migration |
-| 15 | **Campaigns:** targets → campaigns migration, campaign list and 4-step wizard shell, nav renamed |
-| 16 | **Contacts upload:** CSV/Excel parsing, column mapping, validation, dedupe, suppression check, manual add, imports summary |
-| 17 | **Write:** template mode with merge fields + preview; AI mode with goal-aware prompt; quality check; Haiku default |
-| 18 | **Review & send:** batch review table, approve/edit/skip, send approved through the existing send gate with scheduling beyond today's cap |
-| 19 | **Follow-ups & replies:** campaign-level follow-ups (template/AI), goal-neutral reply labels, unsubscribe → suppression |
-| 20 | **Today & Results:** reworked Today, per-campaign results, CSV export; hide job-seeker features |
-| 21 | **Polish & launch prep:** empty states, phone layouts, tests, updated README/SETUP/DEPLOY, private beta checklist |
+| Step | Delivers                                                                                                                                     |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| 13   | **Brand & design system:** tokens in `globals.css` (light + dark), fonts, logo component, buttons/chips, app shell restyle, new landing page |
+| 14   | **Setup for any goal:** new 3-question onboarding + Settings; profile fields migration                                                       |
+| 15   | **Campaigns:** targets → campaigns migration, campaign list and 4-step wizard shell, nav renamed                                             |
+| 16   | **Contacts upload:** CSV/Excel parsing, column mapping, validation, dedupe, suppression check, manual add, imports summary                   |
+| 17   | **Write:** template mode with merge fields + preview; AI mode with goal-aware prompt; quality check; Haiku default                           |
+| 18   | **Review & send:** batch review table, approve/edit/skip, send approved through the existing send gate with scheduling beyond today's cap    |
+| 19   | **Follow-ups & replies:** campaign-level follow-ups (template/AI), goal-neutral reply labels, unsubscribe → suppression                      |
+| 20   | **Today & Results:** reworked Today, per-campaign results, CSV export; hide job-seeker features                                              |
+| 21   | **Polish & launch prep:** empty states, phone layouts, tests, updated README/SETUP/DEPLOY, private beta checklist                            |
 
 Each step: tests for critical logic, typecheck/lint/build green, screenshots for the owner.
 
