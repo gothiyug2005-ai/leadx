@@ -16,7 +16,33 @@ export function getSupabaseConfig(): SupabaseConfig | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !publishableKey) return null;
+  if (isSecretKey(publishableKey)) {
+    // A secret key here would let every user see every user's data, and
+    // would be sent to every browser. Refuse to run rather than leak.
+    throw new Error(
+      "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY holds a SECRET key. Use the publishable key (sb_publishable_…) or the legacy anon key, and rotate the secret key.",
+    );
+  }
   return { url, publishableKey };
+}
+
+/**
+ * True for keys that bypass Row Level Security: new-style secret keys, and
+ * legacy JWT keys whose role is service_role.
+ */
+export function isSecretKey(key: string): boolean {
+  const value = key.trim();
+  if (value.startsWith("sb_secret_")) return true;
+  const payload = value.split(".")[1];
+  if (!payload) return false;
+  try {
+    const json = JSON.parse(
+      atob(payload.replace(/-/g, "+").replace(/_/g, "/")),
+    ) as { role?: unknown };
+    return json.role === "service_role";
+  } catch {
+    return false;
+  }
 }
 
 export function requireSupabaseConfig(): SupabaseConfig {
