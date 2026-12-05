@@ -19,7 +19,6 @@ import {
   getContacts,
   getFirstEmails,
   getLatestImport,
-  getMasterContacts,
 } from "@/lib/data/campaigns";
 import { getGmailStatus } from "@/lib/data/gmail";
 
@@ -40,16 +39,13 @@ async function People({
 }: Pick<PageProps<"/campaigns/[id]/people">, "params">) {
   const { id } = await params;
   await requireUser();
-  const [contacts, latest, gmail, campaign, emails, everyone] =
-    await Promise.all([
-      getContacts(id),
-      getLatestImport(id),
-      getGmailStatus(),
-      getCampaign(id),
-      getFirstEmails(id),
-      getMasterContacts(),
-    ]);
-  const here = new Set(contacts.map((contact) => contact.email));
+  const [contacts, latest, gmail, campaign, emails] = await Promise.all([
+    getContacts(id),
+    getLatestImport(id),
+    getGmailStatus(),
+    getCampaign(id),
+    getFirstEmails(id),
+  ]);
   const withEmail = new Set(emails.map((email) => email.contact?.id));
   const gmailConnected = gmail?.connection?.status === "connected";
 
@@ -62,10 +58,7 @@ async function People({
 
       <div className="flex flex-wrap items-center gap-2">
         <AddContactDialog campaignId={id} />
-        <AddFromContactsDialog
-          campaignId={id}
-          people={everyone.filter((person) => !here.has(person.email))}
-        />
+        <AddFromContactsDialog campaignId={id} />
         {!gmailConnected ? <SampleContactsButton campaignId={id} /> : null}
         {contacts.length ? (
           <Button asChild variant="signal" className="ml-auto">

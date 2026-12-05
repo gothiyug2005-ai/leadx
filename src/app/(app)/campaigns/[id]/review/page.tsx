@@ -21,6 +21,7 @@ import {
 } from "@/lib/data/campaigns";
 import { getGmailStatus } from "@/lib/data/gmail";
 import { getSendAllowance } from "@/lib/data/shell";
+import { hasBackgroundJobs } from "@/lib/env";
 import type { QualityReport } from "@/lib/writer/quality";
 
 export const metadata: Metadata = { title: "Review and send" };
@@ -123,6 +124,7 @@ async function Review({
           : null
       }
       timeZone={profile?.timezone ?? "UTC"}
+      backgroundJobs={hasBackgroundJobs()}
     />
   );
 }

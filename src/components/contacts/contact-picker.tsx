@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2, Search, UsersRound } from "lucide-react";
-import { useMemo, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -15,27 +15,19 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { addExistingContacts } from "@/lib/actions/contacts";
+import { addExistingContacts, listContactsToAdd } from "@/lib/actions/contacts";
 import { filterContacts, type MasterContact } from "@/lib/contacts/master";
 
 /** Add people from your other campaigns to this one. */
-export function AddFromContactsDialog({
-  campaignId,
-  people,
-}: {
-  campaignId: string;
-  /** Everyone not already in this campaign. */
-  people: MasterContact[];
-}) {
+export function AddFromContactsDialog({ campaignId }: { campaignId: string }) {
   const [open, setOpen] = useState(false);
+  // Loaded when the dialog opens, so the People step itself stays quick.
+  const [available, setAvailable] = useState<MasterContact[] | null>(null);
+  const [loading, startLoading] = useTransition();
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [pending, startTransition] = useTransition();
-  const available = useMemo(
-    () => people.filter((person) => !person.blocked),
-    [people],
-  );
-  const shown = filterContacts(available, query);
+  const shown = filterContacts(available ?? [], query);
   const allShown =
     shown.length > 0 && shown.every((person) => selected.has(person.email));
 
@@ -50,7 +42,7 @@ export function AddFromContactsDialog({
 
   function add() {
     startTransition(async () => {
-      const ids = available
+      const ids = (available ?? [])
         .filter((person) => selected.has(person.email))
         .map((person) => person.latestContactId);
       const result = await addExistingContacts(campaignId, ids);
@@ -63,10 +55,22 @@ export function AddFromContactsDialog({
     });
   }
 
-  if (!available.length) return null;
+  function openDialog() {
+    setOpen(true);
+    startLoading(async () => {
+      const result = await listContactsToAdd(campaignId);
+      if (!result.ok) {
+        toast.error(result.error);
+        setOpen(false);
+        return;
+      }
+      setAvailable(result.data);
+    });
+  }
+
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)}>
+      <Button variant="outline" onClick={openDialog}>
         <UsersRound /> Add from your contacts
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
@@ -93,7 +97,9 @@ export function AddFromContactsDialog({
           </div>
           <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">
-              {selected.size} of {available.length} selected
+              {loading || !available
+                ? "Loading your contacts…"
+                : `${selected.size} of ${available.length} selected`}
             </span>
             <button
               type="button"
@@ -140,7 +146,16 @@ export function AddFromContactsDialog({
                 </label>
               </li>
             ))}
-            {!shown.length ? (
+            {loading || !available ? (
+              <li className="flex items-center gap-2 p-2 text-sm">
+                <Loader2 className="size-4 animate-spin" /> Loading…
+              </li>
+            ) : !available.length ? (
+              <li className="text-muted-foreground p-2 text-sm">
+                Everyone from your other campaigns is already here, or there are
+                no other campaigns yet.
+              </li>
+            ) : !shown.length ? (
               <li className="text-muted-foreground p-2 text-sm">
                 No one matches.
               </li>

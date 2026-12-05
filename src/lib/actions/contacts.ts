@@ -4,7 +4,9 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 
 import { requireUser } from "@/lib/auth";
+import { type MasterContact } from "@/lib/contacts/master";
 import { validateContacts, type ContactDraft } from "@/lib/contacts/sheet";
+import { getMasterContacts } from "@/lib/data/campaigns";
 import { createClient } from "@/lib/supabase/server";
 import { contactInputSchema, importSchema } from "@/lib/validation/campaign";
 import { uuidSchema } from "@/lib/validation/common";
@@ -288,6 +290,32 @@ export async function addExistingContacts(
     }
     refresh();
     return ok({ added: rows.length, skipped: ids.length - rows.length });
+  } catch (error) {
+    return failFrom(error);
+  }
+}
+
+/**
+ * People from your other campaigns who aren't in this one yet. Loaded only
+ * when "Add from your contacts" is opened, so the People step stays quick.
+ */
+export async function listContactsToAdd(
+  campaignId: unknown,
+): Promise<ActionResult<MasterContact[]>> {
+  try {
+    await requireUser();
+    const id = uuidSchema.parse(campaignId);
+    const supabase = await createClient();
+    const [everyone, { data: here }] = await Promise.all([
+      getMasterContacts(),
+      supabase.from("contacts").select("email").eq("campaign_id", id),
+    ]);
+    const already = new Set((here ?? []).map((row) => row.email));
+    return ok(
+      everyone.filter(
+        (person) => !person.blocked && !already.has(person.email),
+      ),
+    );
   } catch (error) {
     return failFrom(error);
   }

@@ -103,3 +103,12 @@ export function getEnv(): Env {
 export function resetEnvCache(): void {
   cached = undefined;
 }
+
+/**
+ * True when something will send scheduled emails and follow-ups: Inngest or
+ * a cron calling /api/cron/run. Without it only the first email of a batch
+ * goes out (when Send is pressed).
+ */
+export function hasBackgroundJobs(env: Env = getEnv()): boolean {
+  return Boolean(env.INNGEST_SIGNING_KEY || env.CRON_SECRET);
+}
