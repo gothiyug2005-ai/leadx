@@ -99,16 +99,29 @@ export async function addContact(
     const id = uuidSchema.parse(campaignId);
     const contact = contactInputSchema.parse(values);
     const supabase = await createClient();
-    const known = await knownEmails(supabase, id);
-    if (known.suppressed.has(contact.email))
+    // Check just this one address (not the whole list), both at once.
+    const [{ data: suppressed }, { data: existing }] = await Promise.all([
+      supabase
+        .from("suppressions")
+        .select("email")
+        .eq("email", contact.email)
+        .limit(1),
+      supabase
+        .from("contacts")
+        .select("id")
+        .eq("campaign_id", id)
+        .eq("email", contact.email)
+        .limit(1),
+    ]);
+    if (suppressed?.length)
       return fail("This address asked never to be emailed.");
-    if (known.existingEmails.has(contact.email))
+    if (existing?.length)
       return fail("This person is already in the campaign.");
     const { error } = await supabase
       .from("contacts")
       .insert({ campaign_id: id, ...contact, source: "manual" });
     if (error) return fail("Could not add this person.");
-    refresh();
+    // No page reload here: the dialog closes at once and refreshes the list itself.
     return ok(undefined);
   } catch (error) {
     return failFrom(error);

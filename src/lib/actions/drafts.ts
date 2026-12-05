@@ -357,7 +357,7 @@ export async function approveDrafts(
         .update({ approved_at: approved ? new Date().toISOString() : null })
         .in("id", ok_ids);
     }
-    refresh();
+    // No page reload: the Review list already shows the tick, so this stays instant.
     return ok({
       approved: ok_ids.length,
       blocked: (drafts?.length ?? 0) - ok_ids.length,
@@ -405,11 +405,32 @@ export interface SendSummary {
  */
 export async function sendApproved(
   campaignId: unknown,
+  selectedIds?: unknown,
 ): Promise<ActionResult<SendSummary>> {
   try {
     const user = await requireUser();
     const id = uuidSchema.parse(campaignId);
     const supabase = await createClient();
+    // Save exactly what is ticked on screen, so a tick still being saved in
+    // the background can't be missed.
+    if (selectedIds !== undefined) {
+      const ids = z.array(uuidSchema).max(1000).parse(selectedIds);
+      const stamp = new Date().toISOString();
+      await supabase
+        .from("messages")
+        .update({ approved_at: null })
+        .eq("campaign_id", id)
+        .eq("type", "initial")
+        .eq("status", "draft")
+        .not("approved_at", "is", null);
+      if (ids.length)
+        await supabase
+          .from("messages")
+          .update({ approved_at: stamp })
+          .eq("campaign_id", id)
+          .eq("status", "draft")
+          .in("id", ids);
+    }
     const { data: approved } = await supabase
       .from("messages")
       .select("id, quality, contact:contacts(is_sample)")

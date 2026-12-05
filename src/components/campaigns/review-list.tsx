@@ -78,7 +78,7 @@ function warningsOf(email: ReviewEmail) {
 
 export function ReviewList({
   campaignId,
-  drafts,
+  drafts: serverDrafts,
   outgoing,
   withoutEmail,
   remainingToday,
@@ -103,6 +103,43 @@ export function ReviewList({
   const [confirming, setConfirming] = useState(false);
   const [pending, startTransition] = useTransition();
   const [query, setQuery] = useState("");
+
+  // Ticks change on screen at once and are saved in the background. When the
+  // page brings fresh data from the server (after an edit or a send), start
+  // again from what the server says.
+  const serverKey = serverDrafts
+    .map((draft) => `${draft.id}:${draft.approved ? 1 : 0}`)
+    .join(",");
+  const [selection, setSelection] = useState(() => ({
+    key: serverKey,
+    ids: new Set(serverDrafts.filter((d) => d.approved).map((d) => d.id)),
+  }));
+  if (selection.key !== serverKey) {
+    setSelection({
+      key: serverKey,
+      ids: new Set(serverDrafts.filter((d) => d.approved).map((d) => d.id)),
+    });
+  }
+  const selected = selection.ids;
+  function tick(ids: string[], on: boolean) {
+    if (!ids.length) return;
+    setSelection((current) => {
+      const next = new Set(current.ids);
+      for (const id of ids) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
+      return { ...current, ids: next };
+    });
+    void approveDrafts(ids, on).then((result) => {
+      if (!result.ok) toast.error(result.error);
+    });
+  }
+  const drafts = serverDrafts.map((draft) => ({
+    ...draft,
+    approved: selected.has(draft.id),
+  }));
+
   const find = (email: ReviewEmail) =>
     matchesSearch(query, email.name, email.email, email.company, email.subject);
   const shownDrafts = drafts.filter(find);
@@ -147,7 +184,7 @@ export function ReviewList({
 
   return (
     <div className="flex flex-col gap-6">
-      {drafts.length + outgoing.length > 5 ? (
+      {drafts.length + outgoing.length > 0 ? (
         <div className="flex items-center gap-3">
           <div className="relative max-w-sm flex-1">
             <Search
@@ -247,12 +284,9 @@ export function ReviewList({
                   size="sm"
                   disabled={pending}
                   onClick={() =>
-                    run(
-                      () => approveDrafts(approvable.map((draft) => draft.id)),
-                      (data) =>
-                        data.blocked
-                          ? `${data.approved} selected, ${data.blocked} need a fix first`
-                          : `${data.approved} selected`,
+                    tick(
+                      approvable.map((draft) => draft.id),
+                      true,
                     )
                   }
                 >
@@ -265,13 +299,9 @@ export function ReviewList({
                   size="sm"
                   disabled={pending}
                   onClick={() =>
-                    run(
-                      () =>
-                        approveDrafts(
-                          approved.map((draft) => draft.id),
-                          false,
-                        ),
-                      () => "Selection cleared",
+                    tick(
+                      approved.map((draft) => draft.id),
+                      false,
                     )
                   }
                 >
@@ -290,6 +320,7 @@ export function ReviewList({
                 onToggle={() => setOpen(open === draft.id ? null : draft.id)}
                 pending={pending}
                 run={run}
+                onTick={(on) => tick([draft.id], on)}
               />
             ))}
           </ul>
@@ -430,7 +461,11 @@ export function ReviewList({
               disabled={pending || sendable.length === 0}
               onClick={() =>
                 run(
-                  () => sendApproved(campaignId),
+                  () =>
+                    sendApproved(
+                      campaignId,
+                      approved.map((draft) => draft.id),
+                    ),
                   (data) => {
                     setConfirming(false);
                     if (data.firstError) toast.error(data.firstError);
@@ -462,6 +497,7 @@ function DraftRow({
   onToggle,
   pending,
   run,
+  onTick,
 }: {
   draft: ReviewEmail;
   open: boolean;
@@ -471,6 +507,7 @@ function DraftRow({
     action: () => Promise<{ ok: true; data: T } | { ok: false; error: string }>,
     done?: (data: T) => string | null,
   ) => void;
+  onTick: (on: boolean) => void;
 }) {
   const [subject, setSubject] = useState(draft.subject ?? "");
   const [body, setBody] = useState(draft.body);
@@ -489,10 +526,8 @@ function DraftRow({
       <div className="flex items-start gap-3 px-4 py-3">
         <Checkbox
           checked={draft.approved}
-          disabled={pending || (errors.length > 0 && !draft.approved)}
-          onCheckedChange={(value) =>
-            run(() => approveDrafts([draft.id], value === true))
-          }
+          disabled={errors.length > 0 && !draft.approved}
+          onCheckedChange={(value) => onTick(value === true)}
           className="mt-1"
           aria-label={`Send to ${draft.name}`}
         />
