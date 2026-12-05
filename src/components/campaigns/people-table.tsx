@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Trash2, Wand2 } from "lucide-react";
+import { Loader2, Search, Trash2, Wand2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -9,9 +9,11 @@ import { ContactMenu } from "@/components/campaigns/contact-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { removeContacts } from "@/lib/actions/contacts";
 import { generateDrafts } from "@/lib/actions/drafts";
 import { CONTACT_STATUS_LABELS, labelFor } from "@/lib/labels";
+import { matchesSearch } from "@/lib/search";
 
 export interface PeopleRow {
   id: string;
@@ -50,11 +52,16 @@ export function PeopleTable({
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [progress, setProgress] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
   const [pending, startTransition] = useTransition();
 
   const chosen = rows.filter((row) => selected.has(row.id));
   const writable = chosen.filter((row) => !row.hasEmail && !row.blocked);
-  const allSelected = rows.length > 0 && selected.size === rows.length;
+  const shown = rows.filter((row) =>
+    matchesSearch(query, row.name, row.email, row.company, row.role),
+  );
+  const allSelected =
+    shown.length > 0 && shown.every((row) => selected.has(row.id));
 
   function toggle(id: string, on: boolean) {
     setSelected((current) => {
@@ -110,6 +117,26 @@ export function PeopleTable({
 
   return (
     <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-3">
+        <div className="relative max-w-sm flex-1">
+          <Search
+            className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2"
+            aria-hidden
+          />
+          <Input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search name, email or company"
+            className="pl-9"
+            aria-label="Search people"
+          />
+        </div>
+        {query ? (
+          <span className="text-muted-foreground text-sm">
+            {shown.length} of {rows.length}
+          </span>
+        ) : null}
+      </div>
       {selected.size ? (
         <div className="bg-foreground text-background sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-2xl px-4 py-2.5 text-sm shadow-lg">
           <span className="font-semibold">{selected.size} selected</span>
@@ -165,13 +192,16 @@ export function PeopleTable({
                     allSelected ? true : selected.size ? "indeterminate" : false
                   }
                   onCheckedChange={(value) =>
-                    setSelected(
-                      value === true
-                        ? new Set(rows.map((row) => row.id))
-                        : new Set(),
-                    )
+                    setSelected((current) => {
+                      const next = new Set(current);
+                      for (const row of shown) {
+                        if (value === true) next.add(row.id);
+                        else next.delete(row.id);
+                      }
+                      return next;
+                    })
                   }
-                  aria-label="Select everyone"
+                  aria-label="Select everyone shown"
                 />
               </th>
               <th className="px-3 py-2.5">Name</th>
@@ -185,7 +215,7 @@ export function PeopleTable({
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {shown.map((row) => (
               <tr
                 key={row.id}
                 className="has-[[data-state=checked]]:bg-mint/30 border-t"
@@ -228,6 +258,11 @@ export function PeopleTable({
             ))}
           </tbody>
         </table>
+        {!shown.length ? (
+          <p className="text-muted-foreground border-t px-4 py-6 text-center text-sm">
+            No one matches &ldquo;{query}&rdquo;.
+          </p>
+        ) : null}
       </div>
     </div>
   );

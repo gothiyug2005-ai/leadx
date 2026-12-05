@@ -7,6 +7,7 @@ import {
   Loader2,
   Pause,
   RotateCcw,
+  Search,
   Send,
   SkipForward,
   Wand2,
@@ -39,6 +40,7 @@ import {
   updateDraft,
 } from "@/lib/actions/drafts";
 import { EMAIL_STATUS_LABELS, labelFor } from "@/lib/labels";
+import { matchesSearch } from "@/lib/search";
 import { cn } from "@/lib/utils";
 import type { QualityReport } from "@/lib/writer/quality";
 
@@ -83,6 +85,7 @@ export function ReviewList({
   dailyCap,
   sendingFrom,
   timeZone,
+  backgroundJobs,
 }: {
   campaignId: string;
   drafts: ReviewEmail[];
@@ -93,13 +96,20 @@ export function ReviewList({
   /** The Gmail address, or null when sends are simulated. */
   sendingFrom: string | null;
   timeZone: string;
+  /** False when nothing will send scheduled emails and follow-ups. */
+  backgroundJobs: boolean;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [query, setQuery] = useState("");
+  const find = (email: ReviewEmail) =>
+    matchesSearch(query, email.name, email.email, email.company, email.subject);
+  const shownDrafts = drafts.filter(find);
+  const shownOutgoing = outgoing.filter(find);
   const approved = drafts.filter((draft) => draft.approved);
   const blocked = drafts.filter((draft) => errorsOf(draft).length > 0);
-  const approvable = drafts.filter(
+  const approvable = shownDrafts.filter(
     (draft) => !draft.approved && errorsOf(draft).length === 0,
   );
   // Without Gmail only sample people can be emailed, and only as a simulation.
@@ -137,6 +147,49 @@ export function ReviewList({
 
   return (
     <div className="flex flex-col gap-6">
+      {drafts.length + outgoing.length > 5 ? (
+        <div className="flex items-center gap-3">
+          <div className="relative max-w-sm flex-1">
+            <Search
+              className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2"
+              aria-hidden
+            />
+            <Input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search name, email, company or subject"
+              className="pl-9"
+              aria-label="Search emails"
+            />
+          </div>
+          {query ? (
+            <span className="text-muted-foreground text-sm">
+              {shownDrafts.length + shownOutgoing.length} of{" "}
+              {drafts.length + outgoing.length}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+
+      {!backgroundJobs && sendingFrom && scheduled.length ? (
+        <div
+          role="alert"
+          className="bg-ember-soft text-ember-ink flex flex-col gap-1 rounded-3xl px-4 py-3 text-sm"
+        >
+          <span className="font-semibold">
+            {scheduled.length} scheduled{" "}
+            {scheduled.length === 1 ? "email is" : "emails are"} waiting, and
+            nothing is set up to send {scheduled.length === 1 ? "it" : "them"}.
+          </span>
+          <span>
+            Scheduled emails and follow-ups are sent by a background job, which
+            isn&apos;t switched on for this site yet. Whoever set up LeadX needs
+            to connect Inngest (see &ldquo;Background jobs&rdquo; in the setup
+            guide). Until then, only the first email goes out when you press
+            Send.
+          </span>
+        </div>
+      ) : null}
       {withoutEmail > 0 ? (
         <div className="bg-mint/50 border-mint-strong flex flex-col gap-3 rounded-3xl border p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm">
@@ -229,7 +282,7 @@ export function ReviewList({
           </div>
 
           <ul className="bg-card divide-y overflow-hidden rounded-3xl border">
-            {drafts.map((draft) => (
+            {shownDrafts.map((draft) => (
               <DraftRow
                 key={draft.id}
                 draft={draft}
@@ -266,7 +319,7 @@ export function ReviewList({
             ) : null}
           </div>
           <ul className="bg-card divide-y overflow-hidden rounded-3xl border">
-            {outgoing.map((email) => (
+            {shownOutgoing.map((email) => (
               <li
                 key={email.id}
                 className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:gap-4"

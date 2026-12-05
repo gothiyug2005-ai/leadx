@@ -100,13 +100,12 @@ export const getCampaign = cache(async (id: string) => {
   await requireUser();
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("campaigns")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
+  // Ask for the campaign and its counts at the same time, not one after the other.
+  const [{ data }, { contacts, messages }] = await Promise.all([
+    supabase.from("campaigns").select("*").eq("id", id).maybeSingle(),
+    loadLite([id]),
+  ]);
   if (!data) return null;
-  const { contacts, messages } = await loadLite([id]);
   return { ...data, stats: computeStats(contacts, messages) };
 });
 

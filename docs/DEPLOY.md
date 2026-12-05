@@ -84,6 +84,15 @@ Do this once after each change above:
 
 ## Good to know
 
+- **Server location.** `vercel.json` runs LeadX in Vercel's Sydney region
+  (`syd1`), next to the Supabase database, so each page's database lookups
+  don't cross the world. If your Supabase project is in another region, change
+  `regions` to the nearest Vercel region.
+- **Scheduled emails need a background job.** Without Inngest (or a cron
+  calling `/api/cron/run`), only the first email of a batch goes out; the rest
+  and all follow-ups wait. The Review page shows a warning when this is
+  missing. See "Background jobs" in `docs/SETUP.md`.
+
 - **Database changes later.** When a future update adds a file to
   `supabase/migrations/`, run it in the Supabase SQL Editor (or
   `pnpm exec supabase db push`) before or right after deploying.
