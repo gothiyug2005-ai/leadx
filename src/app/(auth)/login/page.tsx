@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CircleAlert } from "lucide-react";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { Brand } from "@/components/brand";
@@ -82,6 +83,17 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
             <Suspense fallback={<LoginFormSkeleton />}>
               <LoginForm searchParams={searchParams} />
             </Suspense>
+            <p className="text-muted-foreground mt-4 text-xs">
+              By continuing you agree to the{" "}
+              <Link href="/terms" className="underline">
+                terms
+              </Link>{" "}
+              and{" "}
+              <Link href="/privacy" className="underline">
+                privacy policy
+              </Link>
+              .
+            </p>
           </CardContent>
         </Card>
       </section>

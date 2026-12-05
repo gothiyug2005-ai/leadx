@@ -207,7 +207,15 @@ export function Footer() {
     <footer className="border-t">
       <div className="text-muted-foreground mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <Brand size="sm" className="text-foreground" />
-        <p>Cold emails that sound like you.</p>
+        <nav aria-label="Legal" className="flex items-center gap-5">
+          <Link href="/privacy" className="hover:text-foreground">
+            Privacy
+          </Link>
+          <Link href="/terms" className="hover:text-foreground">
+            Terms
+          </Link>
+          <span>Cold emails that sound like you.</span>
+        </nav>
       </div>
     </footer>
   );
