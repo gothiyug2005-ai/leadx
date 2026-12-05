@@ -8,6 +8,7 @@ import {
   Trash2,
   UserPlus,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
@@ -46,6 +47,7 @@ const FIELDS = [
 ] as const;
 
 export function AddContactDialog({ campaignId }: { campaignId: string }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -56,10 +58,13 @@ export function AddContactDialog({ campaignId }: { campaignId: string }) {
     startTransition(async () => {
       const result = await addContact(campaignId, values);
       if (!result.ok) return setError(result.error);
-      toast.success("Added");
+      const name = values.first_name?.trim() || values.email?.trim();
+      toast.success(name ? `${name} added` : "Added");
       setValues({});
       setError(null);
       setOpen(false);
+      // Update the list in the background; the dialog doesn't wait for it.
+      router.refresh();
     });
   }
 
