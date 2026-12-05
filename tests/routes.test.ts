@@ -9,6 +9,7 @@ describe("isProtectedPath", () => {
       "/campaigns",
       "/campaigns/new",
       "/campaigns/abc/review",
+      "/contacts",
       "/replies",
       "/replies/abc",
       "/results",

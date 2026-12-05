@@ -34,11 +34,17 @@ export type WriteMode = (typeof WRITE_MODES)[number];
 export const emailTemplateSchema = z.object({
   write_mode: z.enum(WRITE_MODES),
   subject_template: z.string().trim().min(1, "Add a subject line").max(200),
+  /** Plain text: AI mode's guide, or the text of the formatted email. */
   body_template: z
     .string()
     .trim()
     .min(20, "Write the email (at least a couple of sentences)")
-    .max(5000),
+    .max(20000, "This email is too long"),
+  /** The formatted email (template mode). Cleaned on the server. */
+  body_html_template: z
+    .string()
+    .max(50000, "This email is too long")
+    .optional(),
   follow_ups_enabled: z.boolean(),
   follow_up_1_template: z.string().trim().max(2000),
   follow_up_2_template: z.string().trim().max(2000),
@@ -82,5 +88,15 @@ export const importSchema = z.object({
 
 export const draftEditSchema = z.object({
   subject: z.string().trim().min(1, "Add a subject line").max(200),
-  body: z.string().trim().min(1, "The email is empty").max(5000),
+  /** Plain text; ignored when a formatted version is sent. */
+  body: z.string().trim().max(20000).default(""),
+  body_html: z.string().max(60000).optional(),
+});
+
+export const savedTemplateSchema = z.object({
+  name: z.string().trim().min(1, "Name this email").max(80),
+  subject: z.string().trim().min(1, "Add a subject line").max(200),
+  body_html: z.string().min(1, "The email is empty").max(50000),
+  follow_up_1: z.string().trim().max(2000).optional(),
+  follow_up_2: z.string().trim().max(2000).optional(),
 });

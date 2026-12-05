@@ -29,7 +29,7 @@ export const MERGE_FIELDS = [
   "note",
 ] as const;
 
-const PLACEHOLDER = /\{([^{}|\n]{1,60})(?:\|([^{}\n]{0,120}))?\}/g;
+const PLACEHOLDER = /\{([^{}|\n<>]{1,60})(?:\|([^{}\n<>]{0,120}))?\}/g;
 
 /** "First Name", "first-name" and "FIRST_NAME" all become "first_name". */
 export function normalizeKey(key: string): string {
@@ -87,4 +87,66 @@ export function placeholdersIn(template: string): string[] {
     if (key && !keys.includes(key)) keys.push(key);
   }
   return keys;
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/**
+ * Fill blanks in a formatted (HTML) email. Values from the spreadsheet are
+ * escaped, so a name like "<b>" can never change the email's formatting.
+ */
+export function renderHtmlTemplate(
+  html: string,
+  contact: TemplateContact,
+): { html: string; missing: string[] } {
+  const values = valuesFor(contact);
+  const missing: string[] = [];
+  const result = html.replace(
+    PLACEHOLDER,
+    (_, rawKey: string, fallback: string | undefined) => {
+      const key = normalizeKey(rawKey);
+      const value = values.get(key)?.trim();
+      if (value) return escapeHtml(value);
+      if (fallback !== undefined && fallback.trim()) return fallback.trim();
+      if (!missing.includes(key)) missing.push(key);
+      return "";
+    },
+  );
+  return { html: result, missing };
+}
+
+const NAME_HINTS =
+  /^(name|first|firstname|first_name|full_name|fullname|person|contact|recipient|hr_name)$/;
+
+/**
+ * For a blank LeadX does not know, suggest one it does: {Name} becomes
+ * {first_name}, {Company Name} or a pasted company like {Venture Garage}
+ * becomes {company}. Returns null when the blank is already fine.
+ */
+export function suggestBlank(raw: string, columns: string[]): string | null {
+  const key = normalizeKey(raw);
+  const known = new Set<string>([
+    ...MERGE_FIELDS,
+    "email",
+    ...columns.map(normalizeKey),
+  ]);
+  if (known.has(key)) return null;
+  if (
+    NAME_HINTS.test(key) ||
+    (key.endsWith("_name") && !key.includes("company"))
+  )
+    return key.includes("last") ? "last_name" : "first_name";
+  if (/company|organi[sz]ation|firm|fund|business|startup|brand/.test(key))
+    return "company";
+  if (/role|title|designation|position/.test(key)) return "role";
+  if (/note|hook|reason/.test(key)) return "note";
+  // Something like {Venture Garage}: a specific name typed where a blank belongs.
+  if (/^[A-Z]/.test(raw.trim()) && /\s/.test(raw.trim())) return "company";
+  return null;
 }

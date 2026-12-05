@@ -11,6 +11,11 @@ import {
   newCampaignSchema,
 } from "@/lib/validation/campaign";
 import { uuidSchema } from "@/lib/validation/common";
+import {
+  emailHtmlToText,
+  sanitizeEmailHtml,
+  textToEmailHtml,
+} from "@/lib/email/html";
 
 import { fail, failFrom, ok, type ActionResult } from "./result";
 
@@ -40,6 +45,9 @@ export async function createCampaign(values: unknown): Promise<ActionResult> {
         ask: parsed.ask,
         subject_template: preset.subject,
         body_template: fillSender(preset.body, sender, parsed.ask),
+        body_html_template: textToEmailHtml(
+          fillSender(preset.body, sender, parsed.ask),
+        ),
         follow_up_1_template: fillSender(preset.followUp1, sender, parsed.ask),
         follow_up_2_template: fillSender(preset.followUp2, sender, parsed.ask),
       })
@@ -82,13 +90,21 @@ export async function saveEmailTemplate(
   try {
     await requireUser();
     const parsed = emailTemplateSchema.parse(values);
+    // A formatted email is cleaned here, and its text version kept beside it.
+    const html = parsed.body_html_template
+      ? sanitizeEmailHtml(parsed.body_html_template)
+      : null;
+    const text = html ? emailHtmlToText(html) : parsed.body_template;
+    if (html && text.length < 20)
+      return fail("Write the email (at least a couple of sentences).");
     const supabase = await createClient();
     const { error } = await supabase
       .from("campaigns")
       .update({
         write_mode: parsed.write_mode,
         subject_template: parsed.subject_template,
-        body_template: parsed.body_template,
+        body_template: text,
+        ...(html ? { body_html_template: html } : {}),
         follow_ups_enabled: parsed.follow_ups_enabled,
         follow_up_1_template: parsed.follow_up_1_template || null,
         follow_up_2_template: parsed.follow_up_2_template || null,
@@ -105,11 +121,18 @@ export async function saveEmailTemplate(
 /** Delete a campaign and everything in it. Emails already sent stay in Gmail. */
 export async function deleteCampaign(campaignId: unknown): Promise<void> {
   await requireUser();
+  const id = uuidSchema.parse(campaignId);
   const supabase = await createClient();
-  await supabase
-    .from("campaigns")
-    .delete()
-    .eq("id", uuidSchema.parse(campaignId));
+  // Remove its files from storage too; the database rows go with the campaign.
+  const { data: files } = await supabase
+    .from("campaign_attachments")
+    .select("storage_path")
+    .eq("campaign_id", id);
+  if (files?.length)
+    await supabase.storage
+      .from("attachments")
+      .remove(files.map((file) => file.storage_path));
+  await supabase.from("campaigns").delete().eq("id", id);
   revalidatePath("/campaigns");
   redirect("/campaigns");
 }

@@ -42,6 +42,12 @@ export default function PrivacyPage() {
             or sends for you.
           </li>
           <li>
+            <strong>Saved emails and files:</strong> emails you save as
+            templates, and files you attach to a campaign. Files are kept in
+            private storage that only your account can read, and are deleted
+            when you remove them or delete the campaign.
+          </li>
+          <li>
             <strong>Gmail data:</strong> see the next section.
           </li>
           <li>

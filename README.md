@@ -12,18 +12,25 @@ Build progress is tracked in [TASKS.md](./TASKS.md); the current design is in
 1. **Set up:** three questions: what you want, who you are, how you sound.
 2. **Campaign:** a goal, one ask (e.g. "a 15-minute call"), and a starter email for that goal.
 3. **People:** upload a CSV or Excel sheet (columns matched automatically; bad addresses,
-   duplicates and never-email addresses skipped with a reason), add people by hand, or try it
-   with sample people.
-4. **Write:** one email with blanks like `{first_name}` or `{company|your team}` (free, instant),
-   or AI-personalised per person. Live preview and quality checks (length, one ask, opt-out line,
-   no invented numbers, no empty blanks).
-5. **Review and send:** approve in a batch, then send from your Gmail. Today's allowance (default
+   duplicates and never-email addresses skipped with a reason), add people by hand, add people
+   from your other campaigns, or try it with sample people. Tick people to write emails for just
+   them.
+4. **Write:** one formatted email (bold, links, lists, tables; paste from Word or Google Docs)
+   with blanks like `{first_name}` or `{company|your team}` (free, instant), or AI-personalised
+   per person. Unknown blanks such as `{Name}` get a one-click fix. Start from a saved email or
+   another campaign's, save emails as templates, and attach up to 3 files (PDF, Word, images,
+   10 MB) to first emails. Live preview and quality checks (length, one ask, opt-out line, no
+   invented numbers, no empty blanks).
+5. **Review and send:** tick who to send to (or "select all ready"), then send from your Gmail
+   as a formatted email with a plain-text version. Today's allowance (default
    20, max 40) goes out a few minutes apart; the rest on the next weekday mornings.
 6. **Follow up:** day 3 and day 7, from editable templates; any reply, bounce or unsubscribe stops
    them.
 7. **Replies:** sorted (interested, pointed elsewhere, not now, not interested, unsubscribe) with a
    suggested answer; unsubscribes go on a permanent never-email list.
 8. **Results:** sent, replies, reply rate and meetings per campaign, plus spreadsheet export.
+9. **Contacts:** everyone from every campaign, once each, to search and add to another campaign.
+   Campaigns can be deleted from their ⋯ menu.
 
 Works without AI (template mode) and without Gmail (sample people, simulated sends).
 

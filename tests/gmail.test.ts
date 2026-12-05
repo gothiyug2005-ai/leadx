@@ -133,6 +133,79 @@ describe("MIME builder", () => {
   });
 });
 
+describe("MIME builder: formatted emails and attachments", () => {
+  function decodeParts(message: string): string[] {
+    return [
+      ...message.matchAll(/base64\r\n\r\n([A-Za-z0-9+/=\r\n]+?)\r\n--/g),
+    ].map((match) =>
+      Buffer.from(match[1]!.replace(/\r\n/g, ""), "base64").toString("utf8"),
+    );
+  }
+
+  it("sends plain and formatted versions together", () => {
+    const message = buildMimeMessage({
+      from: "asha@gmail.com",
+      to: "priya@acme.com",
+      subject: "Hello",
+      body: "Hi *Priya*",
+      html: "<p>Hi <strong>Priya</strong></p>",
+    });
+    expect(message).toMatch(
+      /Content-Type: multipart\/alternative; boundary="leadx_[a-f0-9]+"/,
+    );
+    expect(message).toContain('Content-Type: text/plain; charset="UTF-8"');
+    expect(message).toContain('Content-Type: text/html; charset="UTF-8"');
+    expect(decodeParts(message)).toEqual([
+      "Hi *Priya*",
+      "<p>Hi <strong>Priya</strong></p>",
+    ]);
+  });
+
+  it("attaches files after the email content", () => {
+    const message = buildMimeMessage({
+      from: "asha@gmail.com",
+      to: "priya@acme.com",
+      subject: "CV",
+      body: "Attached.",
+      html: "<p>Attached.</p>",
+      attachments: [
+        {
+          fileName: 'My "CV"\r\nBcc: x@y.z.pdf',
+          mimeType: "application/pdf",
+          content: Buffer.from("%PDF-1.4 test"),
+        },
+      ],
+    });
+    expect(message).toMatch(/^Content-Type: multipart\/mixed;/m);
+    expect(message).toMatch(/multipart\/alternative/);
+    expect(message).toContain(
+      'Content-Disposition: attachment; filename="My CV Bcc: x@y.z.pdf"',
+    );
+    expect(message.split("\r\n").some((line) => line.startsWith("Bcc:"))).toBe(
+      false,
+    );
+    expect(decodeParts(message)).toContain("%PDF-1.4 test");
+  });
+
+  it("refuses a strange attachment type", () => {
+    expect(() =>
+      buildMimeMessage({
+        from: "asha@gmail.com",
+        to: "priya@acme.com",
+        subject: "s",
+        body: "b",
+        attachments: [
+          {
+            fileName: "a",
+            mimeType: "text/html\r\nX: y",
+            content: Buffer.from("x"),
+          },
+        ],
+      }),
+    ).toThrow();
+  });
+});
+
 describe("Google OAuth", () => {
   it("asks for offline Gmail send and read access with a state value", () => {
     const url = new URL(
@@ -255,6 +328,43 @@ describe("Gmail provider", () => {
     };
     expect(payload.threadId).toBe("t0");
     expect(decodeRaw(payload.raw)).toContain("In-Reply-To: <x@y>");
+  });
+
+  it("uploads emails with files as a whole message", async () => {
+    const calls: [string, RequestInit][] = [];
+    const fetchMock = vi.fn(async (url: string, init: RequestInit) => {
+      calls.push([url, init]);
+      if (url.includes("/messages/send"))
+        return new Response(JSON.stringify({ id: "m2", threadId: "t2" }), {
+          status: 200,
+        });
+      return new Response("{}", { status: 200 });
+    });
+    const provider = new GmailProvider(
+      "token",
+      "asha@gmail.com",
+      fetchMock as unknown as typeof fetch,
+    );
+    await provider.send({
+      to: "priya@acme.com",
+      subject: "CV",
+      body: "Attached",
+      html: "<p>Attached</p>",
+      fromName: null,
+      attachments: [
+        {
+          fileName: "cv.pdf",
+          mimeType: "application/pdf",
+          content: Buffer.from("pdf"),
+        },
+      ],
+    });
+    const [url, init] = calls[0]!;
+    expect(url).toContain("/upload/gmail/v1/users/me/messages/send");
+    expect((init.headers as Record<string, string>)["content-type"]).toBe(
+      "message/rfc822",
+    );
+    expect(init.body as string).toContain('filename="cv.pdf"');
   });
 
   it("reports an expired connection clearly", async () => {

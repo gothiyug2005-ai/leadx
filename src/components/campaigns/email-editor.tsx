@@ -1,6 +1,12 @@
 "use client";
 
-import { CircleAlert, Loader2, Sparkles, Wand2 } from "lucide-react";
+import {
+  ArrowRight,
+  CircleAlert,
+  Loader2,
+  Sparkles,
+  Wand2,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -11,11 +17,29 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  AttachmentsPanel,
+  type AttachmentItem,
+} from "@/components/campaigns/attachments-panel";
+import {
+  SaveTemplateButton,
+  StartFromDialog,
+  type PastCampaign,
+  type SavedEmail,
+} from "@/components/campaigns/email-library";
+import {
+  EMAIL_CONTENT_CLASS,
+  RichEditor,
+  type RichEditorHandle,
+} from "@/components/editor/rich-editor";
 import { saveEmailTemplate } from "@/lib/actions/campaigns";
 import { discardDrafts, generateDrafts } from "@/lib/actions/drafts";
 import {
   MERGE_FIELDS,
+  normalizeKey,
+  renderHtmlTemplate,
   renderTemplate,
+  suggestBlank,
   type TemplateContact,
 } from "@/lib/templates/render";
 import { cn } from "@/lib/utils";
@@ -24,9 +48,13 @@ import { checkMessage } from "@/lib/writer/quality";
 
 export interface EditorCampaign {
   id: string;
+  name: string;
+  goalLabel: string;
   write_mode: WriteMode;
   subject_template: string;
   body_template: string;
+  /** The formatted email; older campaigns get theirs from the plain text. */
+  body_html_template: string;
   follow_ups_enabled: boolean;
   follow_up_1_template: string;
   follow_up_2_template: string;
@@ -39,8 +67,14 @@ export function EmailEditor({
   aiConnected,
   unsentDrafts,
   sourceText,
+  savedEmails,
+  pastCampaigns,
+  attachments,
 }: {
   campaign: EditorCampaign;
+  savedEmails: SavedEmail[];
+  pastCampaigns: PastCampaign[];
+  attachments: AttachmentItem[];
   previewContacts: (TemplateContact & { id: string })[];
   customColumns: string[];
   aiConnected: boolean;
@@ -48,10 +82,11 @@ export function EmailEditor({
   sourceText: string;
 }) {
   const router = useRouter();
-  const body = useRef<HTMLTextAreaElement>(null);
+  const body = useRef<RichEditorHandle>(null);
   const [mode, setMode] = useState<WriteMode>(campaign.write_mode);
   const [subject, setSubject] = useState(campaign.subject_template);
   const [text, setText] = useState(campaign.body_template);
+  const [html, setHtml] = useState(campaign.body_html_template);
   const [followUps, setFollowUps] = useState(campaign.follow_ups_enabled);
   const [followUp1, setFollowUp1] = useState(campaign.follow_up_1_template);
   const [followUp2, setFollowUp2] = useState(campaign.follow_up_2_template);
@@ -65,6 +100,7 @@ export function EmailEditor({
     write_mode: mode,
     subject_template: subject,
     body_template: text,
+    body_html_template: html,
     follow_ups_enabled: followUps,
     follow_up_1_template: followUp1,
     follow_up_2_template: followUp2,
@@ -75,6 +111,7 @@ export function EmailEditor({
     ? {
         subject: renderTemplate(subject, contact),
         body: renderTemplate(text, contact),
+        html: renderHtmlTemplate(html, contact).html,
       }
     : null;
   const missing = preview
@@ -91,16 +128,32 @@ export function EmailEditor({
     : null;
 
   function insert(field: string) {
-    const area = body.current;
-    const token = `{${field}}`;
-    if (!area) return setText((current) => current + token);
-    const start = area.selectionStart ?? text.length;
-    const end = area.selectionEnd ?? text.length;
-    setText(text.slice(0, start) + token + text.slice(end));
-    requestAnimationFrame(() => {
-      area.focus();
-      area.setSelectionRange(start + token.length, start + token.length);
-    });
+    body.current?.insertText(`{${field}}`);
+  }
+
+  // Blanks LeadX doesn't recognise, with a suggested replacement if there is one.
+  const known = new Set([
+    ...MERGE_FIELDS,
+    "email",
+    ...customColumns.map(normalizeKey),
+  ]);
+  const blanks = [
+    ...new Set(
+      [
+        ...`${subject}\n${text}`.matchAll(
+          /\{([^{}|\n<>]{1,60})(?:\|[^{}\n<>]*)?\}/g,
+        ),
+      ].map((match) => match[1]!.trim()),
+    ),
+  ]
+    .filter((raw) => !known.has(normalizeKey(raw)))
+    .map((raw) => ({ raw, suggestion: suggestBlank(raw, customColumns) }));
+
+  function renameBlank(raw: string, to: string) {
+    const swap = (value: string) =>
+      value.split(`{${raw}}`).join(`{${to}}`).split(`{${raw}|`).join(`{${to}|`);
+    setSubject(swap);
+    body.current?.setHtml(swap(html));
   }
 
   function save(thenWrite: boolean) {
@@ -196,6 +249,31 @@ export function EmailEditor({
           </p>
         ) : null}
 
+        {mode === "ai" ? (
+          <p className="text-muted-foreground text-xs">
+            AI writes each email as plain text, using yours as a guide.
+            Formatting and tables are kept only in Template mode.
+          </p>
+        ) : null}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <StartFromDialog
+            campaignId={campaign.id}
+            saved={savedEmails}
+            campaigns={pastCampaigns}
+            goalLabel={campaign.goalLabel}
+          />
+          <SaveTemplateButton
+            defaultName={campaign.name}
+            getEmail={() => ({
+              subject,
+              body_html: html,
+              follow_up_1: followUps ? followUp1 : "",
+              follow_up_2: followUps ? followUp2 : "",
+            })}
+          />
+        </div>
+
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="email-subject">Subject</Label>
           <Input
@@ -225,20 +303,51 @@ export function EmailEditor({
               </button>
             ))}
           </div>
-          <Textarea
-            id="email-body"
+          <RichEditor
             ref={body}
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            rows={12}
-            className="font-[inherit] leading-relaxed"
+            label="Email"
+            initialHtml={campaign.body_html_template}
+            onChange={(change) => {
+              setHtml(change.html);
+              setText(change.text);
+            }}
           />
+          {blanks.length ? (
+            <ul className="flex flex-col gap-1.5" aria-label="Blanks to check">
+              {blanks.map(({ raw, suggestion }) => (
+                <li
+                  key={raw}
+                  className="bg-ember-soft text-ember-ink flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl px-3 py-2 text-xs"
+                >
+                  <span>
+                    <code className="font-mono font-semibold">{`{${raw}}`}</code>{" "}
+                    {suggestion
+                      ? "isn't a column in your list."
+                      : "isn't a column in your list, so it will be left empty. Add the column to your spreadsheet, or type the text in."}
+                  </span>
+                  {suggestion ? (
+                    <button
+                      type="button"
+                      onClick={() => renameBlank(raw, suggestion)}
+                      className="bg-background text-foreground hover:bg-mint inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-medium"
+                    >
+                      Use <code className="font-mono">{`{${suggestion}}`}</code>{" "}
+                      instead <ArrowRight className="size-3" />
+                    </button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <p className="text-muted-foreground text-xs">
             Add a fallback for empty cells like{" "}
-            <code className="font-mono">{"{first_name|there}"}</code>. Keep it
-            under 120 words, with one ask.
+            <code className="font-mono">{"{first_name|there}"}</code>. Paste
+            from Word or Google Docs to keep bold, links, lists and tables. Keep
+            it short, with one ask.
           </p>
         </div>
+
+        <AttachmentsPanel campaignId={campaign.id} attachments={attachments} />
 
         <div className="bg-card flex flex-col gap-4 rounded-3xl border p-4">
           <label className="flex items-start justify-between gap-3">
@@ -314,9 +423,29 @@ export function EmailEditor({
               <p className="font-display font-semibold">
                 {preview.subject.text || "(no subject)"}
               </p>
-              <p className="text-sm leading-relaxed whitespace-pre-wrap">
-                {preview.body.text}
-              </p>
+              {mode === "template" ? (
+                <div
+                  className={cn("overflow-x-auto", EMAIL_CONTENT_CLASS)}
+                  // The editor's own output; spreadsheet values are escaped.
+                  dangerouslySetInnerHTML={{ __html: preview.html }}
+                />
+              ) : (
+                <p className="text-sm leading-relaxed whitespace-pre-wrap">
+                  {preview.body.text}
+                </p>
+              )}
+              {attachments.length ? (
+                <p className="text-muted-foreground flex flex-wrap gap-1.5 text-xs">
+                  {attachments.map((item) => (
+                    <span
+                      key={item.id}
+                      className="rounded-full border px-2 py-0.5"
+                    >
+                      📎 {item.file_name}
+                    </span>
+                  ))}
+                </p>
+              ) : null}
             </>
           ) : (
             <p className="text-muted-foreground text-sm">

@@ -47,6 +47,7 @@ function toReview(
       : null,
     subject: email.subject,
     body: email.body,
+    bodyHtml: email.body_html,
     status: email.status,
     approved: Boolean(email.approved_at),
     scheduledAt: email.scheduled_at,

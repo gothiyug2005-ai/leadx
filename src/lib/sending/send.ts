@@ -1,5 +1,7 @@
 import "server-only";
 
+import { loadCampaignAttachments } from "@/lib/attachments/load";
+import { emailDocument } from "@/lib/email/html";
 import { markConnectionError } from "@/lib/gmail/connection";
 import {
   MailError,
@@ -81,13 +83,27 @@ export async function deliverMessage(
   const { data: message } = await service
     .from("messages")
     .select(
-      "id, contact_id, campaign_id, subject, body, type, gmail_thread_id, sequence_id",
+      "id, contact_id, campaign_id, subject, body, body_html, type, gmail_thread_id, sequence_id",
     )
     .eq("id", messageId)
     .eq("user_id", userId)
     .maybeSingle();
   if (!message)
     throw new SendError("message_not_found", "That message no longer exists.");
+
+  // Files go with first emails only. Read them before claiming a send slot,
+  // so a missing file does not use up today's limit.
+  let attachments: Awaited<ReturnType<typeof loadCampaignAttachments>> = [];
+  if (message.type === "initial" && provider.name === "gmail") {
+    try {
+      attachments = await loadCampaignAttachments(userId, message.campaign_id);
+    } catch (error) {
+      throw new SendError(
+        "attachment_missing",
+        error instanceof Error ? error.message : "An attached file is missing.",
+      );
+    }
+  }
 
   const { data: claimData, error: claimError } = await service.rpc(
     "claim_send_slot",
@@ -138,6 +154,8 @@ export async function deliverMessage(
       to: claim.to_email,
       subject: message.subject ?? "",
       body: message.body,
+      html: message.body_html ? emailDocument(message.body_html) : null,
+      attachments,
       fromName: profile?.full_name ?? null,
       threadId,
       inReplyTo,
