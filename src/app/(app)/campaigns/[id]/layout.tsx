@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { CampaignMenu } from "@/components/campaigns/campaign-menu";
 import {
   StepNav,
   StepNavList,
@@ -73,16 +74,23 @@ async function CampaignHeader({
 
   return (
     <>
-      <header className="flex flex-col gap-1">
-        <p className="text-muted-foreground font-mono text-xs tracking-wider uppercase">
-          Campaign ·{" "}
-          {isGoal(campaign.goal) ? GOAL_PRESETS[campaign.goal].label : ""}
-        </p>
-        <h1 className="text-3xl font-bold">{campaign.name}</h1>
-        <p className="text-muted-foreground">
-          Asking for{" "}
-          <span className="text-foreground font-medium">{campaign.ask}</span>
-        </p>
+      <header className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          <p className="text-muted-foreground font-mono text-xs tracking-wider uppercase">
+            Campaign ·{" "}
+            {isGoal(campaign.goal) ? GOAL_PRESETS[campaign.goal].label : ""}
+          </p>
+          <h1 className="text-3xl font-bold">{campaign.name}</h1>
+          <p className="text-muted-foreground">
+            Asking for{" "}
+            <span className="text-foreground font-medium">{campaign.ask}</span>
+          </p>
+        </div>
+        <CampaignMenu
+          campaignId={campaign.id}
+          name={campaign.name}
+          sent={stats.sent}
+        />
       </header>
       <Suspense
         fallback={

@@ -1,7 +1,14 @@
+import type { MimeAttachment } from "@/lib/gmail/mime";
+
 export interface OutgoingEmail {
   to: string;
   subject: string;
+  /** Plain-text version (always sent). */
   body: string;
+  /** Formatted version, sent alongside the plain text when present. */
+  html?: string | null;
+  /** Files, for first emails only. */
+  attachments?: MimeAttachment[];
   fromName: string | null;
   /** Continue an existing Gmail thread (follow-ups). */
   threadId?: string | null;

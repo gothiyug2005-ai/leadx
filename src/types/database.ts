@@ -55,9 +55,52 @@ export type Database = {
         };
         Relationships: [];
       };
+      campaign_attachments: {
+        Row: {
+          campaign_id: string;
+          created_at: string;
+          file_name: string;
+          id: string;
+          mime_type: string;
+          size_bytes: number;
+          storage_path: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          campaign_id: string;
+          created_at?: string;
+          file_name: string;
+          id?: string;
+          mime_type: string;
+          size_bytes: number;
+          storage_path: string;
+          user_id: string;
+        };
+        Update: {
+          campaign_id?: string;
+          created_at?: string;
+          file_name?: string;
+          id?: string;
+          mime_type?: string;
+          size_bytes?: number;
+          storage_path?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "campaign_attachments_campaign_id_user_id_fkey";
+            columns: ["campaign_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "campaigns";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
       campaigns: {
         Row: {
           ask: string;
+          body_html_template: string | null;
           body_template: string | null;
           created_at: string;
           follow_up_1_template: string | null;
@@ -75,6 +118,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           ask: string;
+          body_html_template?: string | null;
           body_template?: string | null;
           created_at?: string;
           follow_up_1_template?: string | null;
@@ -91,6 +135,7 @@ export type Database = {
         };
         Update: {
           ask?: string;
+          body_html_template?: string | null;
           body_template?: string | null;
           created_at?: string;
           follow_up_1_template?: string | null;
@@ -175,6 +220,43 @@ export type Database = {
             referencedColumns: ["id", "user_id"];
           },
         ];
+      };
+      email_templates: {
+        Row: {
+          body_html: string;
+          created_at: string;
+          follow_up_1: string | null;
+          follow_up_2: string | null;
+          id: string;
+          name: string;
+          subject: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body_html: string;
+          created_at?: string;
+          follow_up_1?: string | null;
+          follow_up_2?: string | null;
+          id?: string;
+          name: string;
+          subject: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          body_html?: string;
+          created_at?: string;
+          follow_up_1?: string | null;
+          follow_up_2?: string | null;
+          id?: string;
+          name?: string;
+          subject?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
       };
       gmail_connections: {
         Row: {
@@ -292,6 +374,7 @@ export type Database = {
         Row: {
           approved_at: string | null;
           body: string;
+          body_html: string | null;
           campaign_id: string;
           contact_id: string;
           created_at: string;
@@ -320,6 +403,7 @@ export type Database = {
         Insert: {
           approved_at?: string | null;
           body?: string;
+          body_html?: string | null;
           campaign_id: string;
           contact_id: string;
           created_at?: string;
@@ -347,6 +431,7 @@ export type Database = {
         Update: {
           approved_at?: string | null;
           body?: string;
+          body_html?: string | null;
           campaign_id?: string;
           contact_id?: string;
           created_at?: string;

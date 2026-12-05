@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { RichEditor } from "@/components/editor/rich-editor";
 import {
   approveDrafts,
   generateDrafts,
@@ -47,6 +48,8 @@ export interface ReviewEmail {
   threadId: string | null;
   subject: string | null;
   body: string;
+  /** Formatted version, when the email was written with formatting. */
+  bodyHtml: string | null;
   status: string;
   approved: boolean;
   scheduledAt: string | null;
@@ -164,12 +167,27 @@ export function ReviewList({
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-display text-xl font-bold">Review drafts</h2>
               <Badge variant="draft">{drafts.length} waiting</Badge>
-              <Badge variant="approved">{approved.length} approved</Badge>
               {blocked.length ? (
                 <Badge variant="replied">{blocked.length} need a fix</Badge>
               ) : null}
             </div>
-            <div className="flex flex-wrap gap-2">
+            <Button
+              variant="signal"
+              size="sm"
+              disabled={pending || approved.length === 0}
+              onClick={() => setConfirming(true)}
+            >
+              <Send /> Send to {approved.length} selected
+            </Button>
+          </div>
+
+          <div className="bg-secondary/60 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl px-4 py-2.5 text-sm">
+            <span>
+              <span className="font-semibold">{approved.length}</span> of{" "}
+              {drafts.length} selected to send. Tick the people you want to
+              email; the rest stay here as drafts.
+            </span>
+            <span className="ml-auto flex gap-1.5">
               {approvable.length ? (
                 <Button
                   variant="outline"
@@ -178,22 +196,36 @@ export function ReviewList({
                   onClick={() =>
                     run(
                       () => approveDrafts(approvable.map((draft) => draft.id)),
-                      (data) => `${data.approved} approved`,
+                      (data) =>
+                        data.blocked
+                          ? `${data.approved} selected, ${data.blocked} need a fix first`
+                          : `${data.approved} selected`,
                     )
                   }
                 >
-                  <Check /> Approve all that look good
+                  <Check /> Select all ready
                 </Button>
               ) : null}
-              <Button
-                variant="signal"
-                size="sm"
-                disabled={pending || approved.length === 0}
-                onClick={() => setConfirming(true)}
-              >
-                <Send /> Send {approved.length} approved
-              </Button>
-            </div>
+              {approved.length ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={pending}
+                  onClick={() =>
+                    run(
+                      () =>
+                        approveDrafts(
+                          approved.map((draft) => draft.id),
+                          false,
+                        ),
+                      () => "Selection cleared",
+                    )
+                  }
+                >
+                  Clear
+                </Button>
+              ) : null}
+            </span>
           </div>
 
           <ul className="bg-card divide-y overflow-hidden rounded-3xl border">
@@ -389,9 +421,15 @@ function DraftRow({
 }) {
   const [subject, setSubject] = useState(draft.subject ?? "");
   const [body, setBody] = useState(draft.body);
+  // Formatted drafts: what the editor first showed, and what it shows now.
+  const [html, setHtml] = useState<{ start: string; now: string } | null>(null);
   const errors = errorsOf(draft);
   const warnings = warningsOf(draft);
-  const changed = subject !== (draft.subject ?? "") || body !== draft.body;
+  const changed =
+    subject !== (draft.subject ?? "") ||
+    (draft.bodyHtml
+      ? html !== null && html.start !== html.now
+      : body !== draft.body);
 
   return (
     <li className={cn(open && "bg-secondary/40")}>
@@ -403,7 +441,7 @@ function DraftRow({
             run(() => approveDrafts([draft.id], value === true))
           }
           className="mt-1"
-          aria-label={`Approve email to ${draft.name}`}
+          aria-label={`Send to ${draft.name}`}
         />
         <button
           type="button"
@@ -446,12 +484,26 @@ function DraftRow({
             onChange={(event) => setSubject(event.target.value)}
             aria-label="Subject"
           />
-          <Textarea
-            value={body}
-            onChange={(event) => setBody(event.target.value)}
-            rows={9}
-            aria-label="Email"
-          />
+          {draft.bodyHtml ? (
+            <RichEditor
+              label="Email"
+              minHeight="12rem"
+              initialHtml={draft.bodyHtml}
+              onChange={(change) =>
+                setHtml((current) => ({
+                  start: current?.start ?? change.html,
+                  now: change.html,
+                }))
+              }
+            />
+          ) : (
+            <Textarea
+              value={body}
+              onChange={(event) => setBody(event.target.value)}
+              rows={9}
+              aria-label="Email"
+            />
+          )}
           {warnings.length ? (
             <ul className="text-muted-foreground flex flex-col gap-0.5 text-xs">
               {warnings.map((issue) => (
@@ -465,7 +517,13 @@ function DraftRow({
               disabled={pending || !changed}
               onClick={() =>
                 run(
-                  () => updateDraft(draft.id, { subject, body }),
+                  () =>
+                    updateDraft(
+                      draft.id,
+                      draft.bodyHtml
+                        ? { subject, body_html: html?.now ?? draft.bodyHtml }
+                        : { subject, body },
+                    ),
                   () => "Saved. Approve it when you're happy.",
                 )
               }

@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { z } from "zod";
 
 import { requireUser } from "@/lib/auth";
 import { validateContacts, type ContactDraft } from "@/lib/contacts/sheet";
@@ -205,6 +206,88 @@ export async function addSampleContacts(
     if (error) return fail("Could not add the sample people.");
     refresh();
     return ok(undefined);
+  } catch (error) {
+    return failFrom(error);
+  }
+}
+
+const contactIdsSchema = z.array(uuidSchema).min(1).max(1000);
+
+/** Remove several people from a campaign at once. */
+export async function removeContacts(
+  contactIds: unknown,
+): Promise<ActionResult<{ removed: number }>> {
+  try {
+    await requireUser();
+    const ids = contactIdsSchema.parse(contactIds);
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("contacts")
+      .delete()
+      .in("id", ids)
+      .select("id");
+    if (error) return fail("Could not remove these people.");
+    refresh();
+    return ok({ removed: data?.length ?? 0 });
+  } catch (error) {
+    return failFrom(error);
+  }
+}
+
+/**
+ * Add people you already have (from any campaign) to a campaign. Their
+ * details are copied; anyone already there, opted out or bounced is skipped.
+ */
+export async function addExistingContacts(
+  campaignId: unknown,
+  contactIds: unknown,
+): Promise<ActionResult<{ added: number; skipped: number }>> {
+  try {
+    await requireUser();
+    const id = uuidSchema.parse(campaignId);
+    const ids = contactIdsSchema.parse(contactIds);
+    const supabase = await createClient();
+    const [{ data: campaign }, { data: sources }, known] = await Promise.all([
+      supabase.from("campaigns").select("id").eq("id", id).maybeSingle(),
+      supabase
+        .from("contacts")
+        .select(
+          "email, first_name, last_name, company, role, note, custom_fields, status, do_not_contact, is_sample",
+        )
+        .in("id", ids),
+      knownEmails(supabase, id),
+    ]);
+    if (!campaign) return fail("That campaign no longer exists.");
+    const seen = new Set(known.existingEmails);
+    const rows = [];
+    for (const source of sources ?? []) {
+      if (
+        seen.has(source.email) ||
+        known.suppressed.has(source.email) ||
+        source.do_not_contact ||
+        source.is_sample ||
+        ["unsubscribed", "bounced"].includes(source.status)
+      )
+        continue;
+      seen.add(source.email);
+      rows.push({
+        campaign_id: id,
+        email: source.email,
+        first_name: source.first_name,
+        last_name: source.last_name,
+        company: source.company,
+        role: source.role,
+        note: source.note,
+        custom_fields: source.custom_fields,
+        source: "manual" as const,
+      });
+    }
+    if (rows.length) {
+      const { error } = await supabase.from("contacts").insert(rows);
+      if (error) return fail("Could not add these people.");
+    }
+    refresh();
+    return ok({ added: rows.length, skipped: ids.length - rows.length });
   } catch (error) {
     return failFrom(error);
   }

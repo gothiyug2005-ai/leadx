@@ -11,7 +11,12 @@ import { getMailProvider } from "@/lib/providers/mail";
 import { planSends } from "@/lib/sending/plan";
 import { SendError, deliverMessage } from "@/lib/sending/send";
 import { createClient } from "@/lib/supabase/server";
-import { renderTemplate, type TemplateContact } from "@/lib/templates/render";
+import { emailHtmlToText, sanitizeEmailHtml } from "@/lib/email/html";
+import {
+  renderHtmlTemplate,
+  renderTemplate,
+  type TemplateContact,
+} from "@/lib/templates/render";
 import { draftEditSchema } from "@/lib/validation/campaign";
 import { uuidSchema } from "@/lib/validation/common";
 import { TONES, type Tone } from "@/lib/validation/profile";
@@ -61,6 +66,7 @@ async function writeOne(
   const bodyTemplate = campaign.body_template ?? "";
   let subject: string;
   let body: string;
+  let bodyHtml: string | null = null;
   let missing: string[] = [];
   let model: string | null = null;
   let promptId: string | null = null;
@@ -97,7 +103,17 @@ async function writeOne(
     promptVersion = result.promptVersion;
   } else {
     const renderedSubject = renderTemplate(subjectTemplate, contact);
-    const renderedBody = renderTemplate(bodyTemplate, contact);
+    // Formatted email if there is one; otherwise the older plain-text template.
+    const renderedBody = campaign.body_html_template
+      ? (() => {
+          const filled = renderHtmlTemplate(
+            campaign.body_html_template,
+            contact,
+          );
+          bodyHtml = sanitizeEmailHtml(filled.html);
+          return { text: emailHtmlToText(bodyHtml), missing: filled.missing };
+        })()
+      : renderTemplate(bodyTemplate, contact);
     subject = renderedSubject.text.trim();
     body = renderedBody.text.trim();
     missing = [
@@ -112,7 +128,16 @@ async function writeOne(
     sourceText: sourceText(profile, contact, bodyTemplate),
     missing,
   });
-  return { subject, body, missing, quality, model, promptId, promptVersion };
+  return {
+    subject,
+    body,
+    bodyHtml,
+    missing,
+    quality,
+    model,
+    promptId,
+    promptVersion,
+  };
 }
 
 function hasErrors(quality: unknown): boolean {
@@ -120,17 +145,21 @@ function hasErrors(quality: unknown): boolean {
   return Boolean(report?.issues?.some((issue) => issue.severity === "error"));
 }
 
+const contactIdsSchema = z.array(uuidSchema).max(1000).optional();
+
 /**
  * Write the first email for everyone in the campaign who does not have one
- * yet. Template mode fills the blanks instantly; AI mode writes a personal
- * version for each person, in batches.
+ * yet, or only for the people chosen. Template mode fills the blanks
+ * instantly; AI mode writes a personal version for each person, in batches.
  */
 export async function generateDrafts(
   campaignId: unknown,
+  contactIds?: unknown,
 ): Promise<ActionResult<{ created: number; remaining: number }>> {
   try {
     const user = await requireUser();
     const id = uuidSchema.parse(campaignId);
+    const only = contactIdsSchema.parse(contactIds);
     const supabase = await createClient();
     const [{ data: campaign }, profile] = await Promise.all([
       supabase.from("campaigns").select("*").eq("id", id).single(),
@@ -156,7 +185,10 @@ export async function generateDrafts(
         .neq("status", "cancelled"),
     ]);
     const done = new Set((existing ?? []).map((row) => row.contact_id));
-    const todo = (contacts ?? []).filter((contact) => !done.has(contact.id));
+    const chosen = only ? new Set(only) : null;
+    const todo = (contacts ?? []).filter(
+      (contact) => !done.has(contact.id) && (!chosen || chosen.has(contact.id)),
+    );
     const batch = campaign.write_mode === "ai" ? todo.slice(0, AI_BATCH) : todo;
 
     let created = 0;
@@ -173,6 +205,7 @@ export async function generateDrafts(
         type: "initial",
         subject: draft.subject,
         body: draft.body,
+        body_html: draft.bodyHtml,
         missing_fields: draft.missing,
         quality: draft.quality as unknown as NonNullable<Json>,
         model: draft.model,
@@ -226,17 +259,23 @@ export async function updateDraft(
       .eq("id", id)
       .single();
     if (!message?.contact) return fail("That email no longer exists.");
+    const bodyHtml = parsed.body_html
+      ? sanitizeEmailHtml(parsed.body_html)
+      : null;
+    const body = bodyHtml ? emailHtmlToText(bodyHtml) : parsed.body;
+    if (!body.trim()) return fail("The email is empty.");
     const quality = checkMessage({
       type: message.type === "follow_up" ? "follow_up" : "initial",
       subject: parsed.subject,
-      body: parsed.body,
+      body,
       sourceText: sourceText(profile, message.contact as ContactRow),
     });
     const { data, error } = await supabase
       .from("messages")
       .update({
         subject: parsed.subject,
-        body: parsed.body,
+        body,
+        body_html: bodyHtml,
         missing_fields: [],
         quality: quality as unknown as NonNullable<Json>,
         approved_at: null,
@@ -279,6 +318,7 @@ export async function redoDraft(messageId: unknown): Promise<ActionResult> {
       .update({
         subject: draft.subject,
         body: draft.body,
+        body_html: draft.bodyHtml,
         missing_fields: draft.missing,
         quality: draft.quality as unknown as NonNullable<Json>,
         model: draft.model,

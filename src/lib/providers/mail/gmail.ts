@@ -10,6 +10,9 @@ import {
 } from "./types";
 
 const API = "https://gmail.googleapis.com/gmail/v1/users/me";
+/** Messages with files can be up to ~25 MB, so they go through the upload endpoint. */
+const UPLOAD =
+  "https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=media";
 
 const sendSchema = z.object({ id: z.string(), threadId: z.string().nullish() });
 const metadataSchema = z.object({
@@ -37,15 +40,18 @@ export class GmailProvider implements MailProvider {
   ): Promise<Response> {
     let response: Response;
     try {
-      response = await this.fetchImpl(`${API}${path}`, {
-        ...init,
-        headers: {
-          authorization: `Bearer ${this.accessToken}`,
-          "content-type": "application/json",
-          ...(init.headers ?? {}),
+      response = await this.fetchImpl(
+        path.startsWith("https://") ? path : `${API}${path}`,
+        {
+          ...init,
+          headers: {
+            authorization: `Bearer ${this.accessToken}`,
+            "content-type": "application/json",
+            ...(init.headers ?? {}),
+          },
+          signal: AbortSignal.timeout(20_000),
         },
-        signal: AbortSignal.timeout(20_000),
-      });
+      );
     } catch {
       throw new MailError("unavailable", "Gmail did not respond.");
     }
@@ -68,23 +74,32 @@ export class GmailProvider implements MailProvider {
   }
 
   async send(email: OutgoingEmail): Promise<SentEmail> {
-    const raw = toBase64Url(
-      buildMimeMessage({
-        from: this.fromAddress,
-        fromName: email.fromName,
-        to: email.to,
-        subject: email.subject,
-        body: email.body,
-        inReplyTo: email.inReplyTo,
-        references: email.inReplyTo,
-      }),
-    );
-    const response = await this.request("/messages/send", {
-      method: "POST",
-      body: JSON.stringify(
-        email.threadId ? { raw, threadId: email.threadId } : { raw },
-      ),
+    const message = buildMimeMessage({
+      from: this.fromAddress,
+      fromName: email.fromName,
+      to: email.to,
+      subject: email.subject,
+      body: email.body,
+      html: email.html,
+      attachments: email.attachments,
+      inReplyTo: email.inReplyTo,
+      references: email.inReplyTo,
     });
+    const response = email.attachments?.length
+      ? // First emails only, so there is no thread to continue.
+        await this.request(UPLOAD, {
+          method: "POST",
+          headers: { "content-type": "message/rfc822" },
+          body: message,
+        })
+      : await this.request("/messages/send", {
+          method: "POST",
+          body: JSON.stringify(
+            email.threadId
+              ? { raw: toBase64Url(message), threadId: email.threadId }
+              : { raw: toBase64Url(message) },
+          ),
+        });
     const sent = sendSchema.safeParse(await response.json().catch(() => null));
     if (!sent.success)
       throw new MailError(

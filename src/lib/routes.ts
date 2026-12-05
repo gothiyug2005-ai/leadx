@@ -2,6 +2,7 @@
 export const PROTECTED_PREFIXES = [
   "/today",
   "/campaigns",
+  "/contacts",
   "/replies",
   "/results",
   "/settings",

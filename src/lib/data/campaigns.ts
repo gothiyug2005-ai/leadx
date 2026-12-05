@@ -1,3 +1,4 @@
+import { aggregateContacts } from "@/lib/contacts/master";
 import "server-only";
 
 import { cache } from "react";
@@ -142,7 +143,7 @@ export const getFirstEmails = cache(async (campaignId: string) => {
   const { data } = await supabase
     .from("messages")
     .select(
-      "id, subject, body, status, approved_at, scheduled_at, sent_at, quality, missing_fields, is_sample, error, gmail_thread_id, contact:contacts(id, email, first_name, last_name, company, role, status)",
+      "id, subject, body, body_html, status, approved_at, scheduled_at, sent_at, quality, missing_fields, is_sample, error, gmail_thread_id, contact:contacts(id, email, first_name, last_name, company, role, status)",
     )
     .eq("campaign_id", campaignId)
     .eq("type", "initial")
@@ -166,3 +167,16 @@ export async function getThreadIds(
     .in("gmail_thread_id", gmailThreadIds);
   return new Map((data ?? []).map((row) => [row.gmail_thread_id, row.id]));
 }
+
+/** Everyone across all campaigns, one row per email address. */
+export const getMasterContacts = cache(async () => {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("contacts")
+    .select(
+      "id, email, first_name, last_name, company, role, status, do_not_contact, is_sample, created_at, campaign:campaigns(id, name)",
+    )
+    .order("created_at", { ascending: false })
+    .limit(5000);
+  return aggregateContacts(data ?? []);
+});
